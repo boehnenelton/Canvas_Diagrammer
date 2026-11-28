@@ -1,0 +1,82 @@
+{
+  "Format": "BEJSON",
+  "Format_Version": "104a",
+  "Format_Creator": "Elton Boehnen",
+  "Session_Id": "de776964-50ea-4a77-9f47-3a9213c2d7e6",
+  "Project_Name": "Canvas_Diagrammer",
+  "Project_Modified_Date": "2026-11-27",
+  "Project_Description": "BEJSON Canvas Diagrammer \u2014 Pure Vanilla JS Diagramming App & Loaded-Chamber Node CLI built on Canvas Core Framework.",
+  "Schema_Version": "1.8.0",
+  "Project_Version": "1.0.0",
+  "Package_Version": "103",
+  "Project_GUID": "GUID_PLACEHOLDER",
+  "Versioned_UUID": "3051e518-5a9f-4537-a6c5-2809e4d804e6",
+  "Is_Registered": false,
+  "Type": "app",
+  "Status": "Active",
+  "Project_Type": "Standalone_Tool",
+  "Records_Type": [
+    "RootPackage"
+  ],
+  "Fields": [
+    {
+      "name": "Project_Name",
+      "type": "string"
+    },
+    {
+      "name": "Project_Version",
+      "type": "string"
+    },
+    {
+      "name": "Package_Version",
+      "type": "string"
+    },
+    {
+      "name": "Project_Root_Path",
+      "type": "string"
+    },
+    {
+      "name": "Project_GUID",
+      "type": "string"
+    },
+    {
+      "name": "Versioned_UUID",
+      "type": "string"
+    },
+    {
+      "name": "Session_Id",
+      "type": "string"
+    },
+    {
+      "name": "Author",
+      "type": "string"
+    },
+    {
+      "name": "Description",
+      "type": "string"
+    },
+    {
+      "name": "Type",
+      "type": "string"
+    },
+    {
+      "name": "License",
+      "type": "string"
+    }
+  ],
+  "Values": [
+    [
+      "Canvas_Diagrammer",
+      "1.0.0",
+      "103",
+      "/storage/emulated/0/Admin/Dev/Repos/Canvas_Diagrammer",
+      "GUID_PLACEHOLDER",
+      "3051e518-5a9f-4537-a6c5-2809e4d804e6",
+      "de776964-50ea-4a77-9f47-3a9213c2d7e6",
+      "Elton Boehnen \u00b7 boehnenelton2024@gmail.com \u00b7 boehnenelton2024.pages.dev \u00b7 github.com/boehnenelton",
+      "BEJSON Canvas Diagrammer \u2014 Pure Vanilla JS Diagramming App & Loaded-Chamber Node CLI built on Canvas Core Framework",
+      "app",
+      "PolyForm-Noncommercial-1.0.0"
+    ]
+  ]
+}
