@@ -132,4 +132,83 @@ try {
   if (prevChamber !== null) fs.writeFileSync(chamberPath, prevChamber, 'utf8');
 }
 console.log('✓ Loaded-Chamber CLI integration passed.');
+
+// 6. Hardening & Edge-Case Regression Tests
+const hardStore = DCore.createDiagrammerStore({ name: 'hard_test', anchorMode: 'complex', theme: 'dark' });
+hardStore.createNewDiagram({ name: 'hard_test', anchorMode: 'complex', theme: 'dark' });
+const hs1 = hardStore.addShape({ type: 'square', cx: 150, cy: 150 });
+assert.throws(function () { hardStore.addShape({ type: 'square', cx: NaN, cy: 100 }); }, /finite/);
+assert.throws(function () { hardStore.addShape({ type: 'square', cx: 100, cy: 100, width: -10 }); }, /positive finite/);
+assert.throws(function () { hardStore.moveShape(hs1.id, Infinity, 100); }, /finite/);
+assert.throws(function () { hardStore.resizeShape(hs1.id, NaN, 64); }, /finite/);
+assert.throws(function () { hardStore.updateShapeProps(hs1.id, { color: 'not-a-hex' }); }, /Invalid hex color/);
+assert.throws(function () { hardStore.addCustomField(hs1.id, '__proto__', 'string', 'x'); }, /Invalid custom field name/);
+assert.throws(function () { hardStore.addCustomField(hs1.id, 'count', 'integer', 3.14); }, /integer/);
+assert.throws(function () { hardStore.addCustomField(hs1.id, 'ratio', 'number', NaN); }, /finite number/);
+
+// Batched updateShapeProps with cx/cy produces single undo snapshot
+hardStore.updateShapeProps(hs1.id, { label: 'Updated', cx: 220, cy: 220 });
+assert.strictEqual(hs1.label, 'Updated');
+assert.strictEqual(hs1.cx, 220);
+assert.strictEqual(hardStore.undo(), true);
+const hs1AfterUndo = hardStore.getShapeById(hs1.id);
+assert.strictEqual(hs1AfterUndo.cx, 150);
+assert.notStrictEqual(hs1AfterUndo.label, 'Updated');
+
+// Validator rejects duplicate line IDs and non-positive shape dimensions
+const dupLineCheck = Validator.validateDiagramModel({
+  anchorMode: 'simple',
+  theme: 'dark',
+  shapes: [
+    { id: 1, type: 'square', cx: 100, cy: 100, width: 64, height: 64, color: '#DE2626' },
+    { id: 2, type: 'circle', cx: 220, cy: 100, width: 64, height: 64, color: '#DE2626' }
+  ],
+  lines: [
+    { id: 1, srcShapeId: 1, srcAnchor: 'C', dstShapeId: 2, dstAnchor: 'C', flowMode: 'neutral' },
+    { id: 1, srcShapeId: 2, srcAnchor: 'C', dstShapeId: 1, dstAnchor: 'C', flowMode: 'neutral' }
+  ]
+});
+assert.strictEqual(dupLineCheck.valid, false);
+assert.ok(dupLineCheck.errors.some(function (e) { return e.includes('Duplicate line id'); }));
+
+// Sanitized dbName
+assert.strictEqual(hardStore.setDbName('My Bad/Name!'), 'My_Bad_Name');
+
+// Lines as first-class objects and part of BEJSON 104a DiagramObjectEntities schema
+const hs2 = hardStore.addShape({ type: 'circle', cx: 340, cy: 150 });
+const hLine = hardStore.connectLine({ srcShapeId: hs1.id, srcAnchor: 'E', dstShapeId: hs2.id, dstAnchor: 'W', flowMode: 'directed' });
+assert.strictEqual(hLine.entityName, 'line_001');
+assert.strictEqual(hLine.objectType, 'line');
+assert.strictEqual(hLine.type, 'line');
+assert.ok(Number.isFinite(hLine.cx) && Number.isFinite(hLine.cy));
+const liveEntitiesDoc = hardStore.buildLiveEntitiesSchema();
+assert.strictEqual(liveEntitiesDoc.Format, 'BEJSON');
+assert.strictEqual(liveEntitiesDoc.Format_Version, '104a');
+assert.strictEqual(liveEntitiesDoc.Schema_Name, 'DiagramObjectEntities');
+assert.strictEqual(liveEntitiesDoc.Values.length, 3);
+assert.ok(liveEntitiesDoc.Values.some(function (r) { return r[0] === 'line' && r[1] === 'line_001'; }));
+
+// CLI Undo / Redo / Auto-Reanchor
+const histPath = path.resolve(__dirname, '../.canvas_chamber_history.json');
+const prevHist = fs.existsSync(histPath) ? fs.readFileSync(histPath, 'utf8') : null;
+const cliFile2 = path.join(os.tmpdir(), `cd_cli_hard_${process.pid}.mfdb132.bejson`);
+try {
+  execFileSync('node', [cliPath, 'New-File', cliFile2, '--name', 'cli_hard', '--mode', 'complex', '--theme', 'dark'], { encoding: 'utf8' });
+  execFileSync('node', [cliPath, 'Shape-Add', 'square', '--x', '120', '--y', '120', '--label', 'S1'], { encoding: 'utf8' });
+  execFileSync('node', [cliPath, 'Shape-Add', 'circle', '--x', '320', '--y', '120', '--label', 'S2'], { encoding: 'utf8' });
+  execFileSync('node', [cliPath, 'Line-Connect', '1:N', '2:N', '--flow', 'directed'], { encoding: 'utf8' });
+  const reanchorOut = execFileSync('node', [cliPath, 'Auto-Reanchor'], { encoding: 'utf8' });
+  assert.ok(reanchorOut.includes('AUTO-REANCHORED 1 LINES'));
+  const undoOut = execFileSync('node', [cliPath, 'Undo'], { encoding: 'utf8' });
+  assert.ok(undoOut.includes('UNDO APPLIED'));
+  const redoOut = execFileSync('node', [cliPath, 'Redo'], { encoding: 'utf8' });
+  assert.ok(redoOut.includes('REDO APPLIED'));
+} finally {
+  if (fs.existsSync(cliFile2)) fs.unlinkSync(cliFile2);
+  if (prevChamber !== null) fs.writeFileSync(chamberPath, prevChamber, 'utf8');
+  if (prevHist !== null) fs.writeFileSync(histPath, prevHist, 'utf8');
+  else if (fs.existsSync(histPath)) fs.unlinkSync(histPath);
+}
+console.log('✓ Hardening, validation, and CLI Undo/Redo/Auto-Reanchor tests passed.');
+
 console.log('--- All Canvas Diagrammer Tests Passed Successfully! ---');

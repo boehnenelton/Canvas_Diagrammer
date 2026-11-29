@@ -1,7 +1,8 @@
 /**
  * Module: js/app_canvas.js
- * Purpose: Layer 3 connector lines, Layer 4 shapes & anchors (Simple 1-anchor vs
- *          Complex N/W/S/E), compact selection toolbar, and long-press handlers.
+ * Purpose: Layer 3 connector line objects, Layer 4 shapes & anchors (Simple 1-anchor
+ *          vs Complex N/W/S/E shown when using Line tools), compact selection toolbar,
+ *          in-place selection without mid-pointerdown DOM replacement, and long-press handlers.
  */
 
 (function () {
@@ -23,6 +24,7 @@
     let longPressTimer = null;
     let longPressStart = null;
     let pendingLineSource = null;
+    let suppressSelectRerender = false;
 
     function clearLongPress() {
       if (longPressTimer) {
@@ -42,6 +44,10 @@
 
     function updateSelectionToolbar() {
       if (!selectionToolbar) return;
+      if (state.activeToolId === 'line') {
+        selectionToolbar.classList.add('be-hidden');
+        return;
+      }
       const shape = state.selectedShapeId ? store.getShapeById(state.selectedShapeId) : null;
       if (!shape) {
         selectionToolbar.classList.add('be-hidden');
@@ -52,6 +58,34 @@
       selectionToolbar.style.top = `${Math.max(36, shape.cy - shape.height / 2 - 8)}px`;
     }
 
+    function syncShapeSelectionClassesInPlace() {
+      const shapeEls = objectLayer.querySelectorAll('.be-shape');
+      shapeEls.forEach(function (el) {
+        const sid = Number(el.dataset.shapeId);
+        el.classList.toggle('be-shape--selected', sid === state.selectedShapeId);
+      });
+      updateSelectionToolbar();
+    }
+
+    function bindLineObjectInteractions(targetEl, line) {
+      targetEl.addEventListener('pointerdown', function (e) {
+        e.stopPropagation();
+        store.selectLine(line.id);
+        clearLongPress();
+        longPressTimer = setTimeout(function () {
+          longPressTimer = null;
+          if (ctx.onOpenLineDialog) ctx.onOpenLineDialog(line.id);
+        }, 450);
+      });
+      targetEl.addEventListener('pointerup', clearLongPress);
+      targetEl.addEventListener('click', function (e) {
+        e.stopPropagation();
+        clearLongPress();
+        store.selectLine(line.id);
+        if (ctx.onOpenLineDialog) ctx.onOpenLineDialog(line.id);
+      });
+    }
+
     function renderLines() {
       if (!connectorLayer) return;
       const defs = connectorLayer.querySelector('defs');
@@ -60,12 +94,35 @@
 
       state.lines.forEach(function (line) {
         const ep = store.resolveLineEndpoints(line);
+        const midX = Math.round((ep.srcX + ep.dstX) / 2);
+        const midY = Math.round((ep.srcY + ep.dstY) / 2);
+        line.cx = midX;
+        line.cy = midY;
+        const isSelected = line.id === state.selectedLineId;
+
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+        g.setAttribute('class', 'be-line-object' + (isSelected ? ' be-line-object--selected' : ''));
+        g.dataset.lineId = String(line.id);
+        g.dataset.entityName = line.entityName || `line_${String(line.id).padStart(3, '0')}`;
+
+        // Wide transparent hit line for reliable touch & click selection
+        const hitLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+        hitLine.setAttribute('x1', String(ep.srcX));
+        hitLine.setAttribute('y1', String(ep.srcY));
+        hitLine.setAttribute('x2', String(ep.dstX));
+        hitLine.setAttribute('y2', String(ep.dstY));
+        hitLine.setAttribute('class', 'be-connector-hit');
+        hitLine.dataset.lineId = String(line.id);
+        bindLineObjectInteractions(hitLine, line);
+        g.appendChild(hitLine);
+
+        // Visible connector line
         const svgLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
         svgLine.setAttribute('x1', String(ep.srcX));
         svgLine.setAttribute('y1', String(ep.srcY));
         svgLine.setAttribute('x2', String(ep.dstX));
         svgLine.setAttribute('y2', String(ep.dstY));
-        svgLine.setAttribute('class', 'be-connector-line' + (line.id === state.selectedLineId ? ' be-connector-line--selected' : ''));
+        svgLine.setAttribute('class', 'be-connector-line' + (isSelected ? ' be-connector-line--selected' : ''));
         svgLine.dataset.lineId = String(line.id);
 
         if (line.flowMode === 'directed') {
@@ -74,35 +131,37 @@
           svgLine.setAttribute('marker-start', 'url(#cd-arrow-start)');
           svgLine.setAttribute('marker-end', 'url(#cd-arrow-end)');
         }
+        bindLineObjectInteractions(svgLine, line);
+        g.appendChild(svgLine);
 
-        svgLine.addEventListener('pointerdown', function (e) {
-          e.stopPropagation();
-          store.selectLine(line.id);
-          clearLongPress();
-          longPressTimer = setTimeout(function () {
-            if (ctx.onOpenLineDialog) ctx.onOpenLineDialog(line.id);
-          }, 450);
-        });
-        svgLine.addEventListener('pointerup', clearLongPress);
-        svgLine.addEventListener('click', function (e) {
-          e.stopPropagation();
-          store.selectLine(line.id);
-          if (ctx.onOpenLineDialog) ctx.onOpenLineDialog(line.id);
-        });
+        // Midpoint object handle dot so lines are visibly selectable canvas objects
+        const midDot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        midDot.setAttribute('cx', String(midX));
+        midDot.setAttribute('cy', String(midY));
+        midDot.setAttribute('r', isSelected ? '6' : '4');
+        midDot.setAttribute('class', 'be-line-midpoint' + (isSelected ? ' be-line-midpoint--selected' : ''));
+        midDot.dataset.lineId = String(line.id);
+        bindLineObjectInteractions(midDot, line);
+        g.appendChild(midDot);
 
-        connectorLayer.appendChild(svgLine);
+        connectorLayer.appendChild(g);
       });
     }
 
     function renderShapes() {
       objectLayer.innerHTML = '';
-      const showAllAnchors = state.activeToolId === 'line';
+      if (state.activeToolId !== 'line') {
+        pendingLineSource = null;
+      }
+      // Show anchor dots ONLY when using the Line tool so anchors never block dragging shapes
+      const showLineAnchors = state.activeToolId === 'line';
 
       state.shapes.forEach(function (shape) {
         const isSelected = shape.id === state.selectedShapeId;
         const el = document.createElement('div');
         el.className = `be-shape be-shape--${shape.type}` + (isSelected ? ' be-shape--selected' : '');
         el.dataset.shapeId = String(shape.id);
+        el.dataset.entityName = shape.entityName || `shape_${String(shape.id).padStart(3, '0')}`;
         el.style.width = `${shape.width}px`;
         el.style.height = `${shape.height}px`;
         el.style.left = `${shape.cx - shape.width / 2}px`;
@@ -120,14 +179,18 @@
 
         objectLayer.appendChild(el);
 
-        if (isSelected || showAllAnchors) {
+        if (showLineAnchors) {
           const anchors = store.getShapeAnchors(shape);
           Object.keys(anchors).forEach(function (anchorKey) {
             const pt = anchors[anchorKey];
+            const isSourceAnchor = Boolean(
+              pendingLineSource &&
+              pendingLineSource.shapeId === shape.id &&
+              pendingLineSource.anchor === anchorKey
+            );
             const dot = document.createElement('button');
             dot.type = 'button';
-            dot.className = 'be-anchor-dot' +
-              (pendingLineSource && pendingLineSource.shapeId === shape.id && pendingLineSource.anchor === anchorKey ? ' be-anchor-dot--active' : '');
+            dot.className = 'be-anchor-dot' + (isSourceAnchor ? ' be-anchor-dot--active' : '');
             dot.style.left = `${pt.x}px`;
             dot.style.top = `${pt.y}px`;
             dot.title = `${shape.label} [${anchorKey}]`;
@@ -136,6 +199,7 @@
             dot.dataset.anchorKey = anchorKey;
             dot.addEventListener('pointerdown', function (e) {
               e.stopPropagation();
+              e.preventDefault();
               handleAnchorClick(shape.id, anchorKey);
             });
             objectLayer.appendChild(dot);
@@ -157,16 +221,55 @@
         renderShapes();
         return;
       }
+      if (pendingLineSource.shapeId === shapeId && state.anchorMode !== 'simple') {
+        // Switching to a different anchor on the same source shape updates Anchor 1
+        pendingLineSource = { shapeId: shapeId, anchor: anchorKey };
+        renderShapes();
+        return;
+      }
       const flowMode = state.activeOptionByTool.line || 'neutral';
-      store.connectLine({
-        srcShapeId: pendingLineSource.shapeId,
-        srcAnchor: pendingLineSource.anchor,
-        dstShapeId: shapeId,
-        dstAnchor: anchorKey,
-        flowMode: flowMode
+      try {
+        store.connectLine({
+          srcShapeId: pendingLineSource.shapeId,
+          srcAnchor: pendingLineSource.anchor,
+          dstShapeId: shapeId,
+          dstAnchor: anchorKey,
+          flowMode: flowMode
+        });
+        pendingLineSource = null;
+        renderAll();
+      } catch (err) {
+        pendingLineSource = null;
+        renderShapes();
+        if (ctx.onError) ctx.onError(err.message || String(err));
+      }
+    }
+
+    function updateConnectedLineCoords(shapeId) {
+      if (!connectorLayer) return;
+      state.lines.forEach(function (line) {
+        if (line.srcShapeId !== shapeId && line.dstShapeId !== shapeId) return;
+        const ep = store.resolveLineEndpoints(line);
+        const midX = Math.round((ep.srcX + ep.dstX) / 2);
+        const midY = Math.round((ep.srcY + ep.dstY) / 2);
+        line.srcX = ep.srcX;
+        line.srcY = ep.srcY;
+        line.dstX = ep.dstX;
+        line.dstY = ep.dstY;
+        line.cx = midX;
+        line.cy = midY;
+        connectorLayer.querySelectorAll(`line[data-line-id="${line.id}"]`).forEach(function (svgLine) {
+          svgLine.setAttribute('x1', String(ep.srcX));
+          svgLine.setAttribute('y1', String(ep.srcY));
+          svgLine.setAttribute('x2', String(ep.dstX));
+          svgLine.setAttribute('y2', String(ep.dstY));
+        });
+        const midDot = connectorLayer.querySelector(`circle.be-line-midpoint[data-line-id="${line.id}"]`);
+        if (midDot) {
+          midDot.setAttribute('cx', String(midX));
+          midDot.setAttribute('cy', String(midY));
+        }
       });
-      pendingLineSource = null;
-      tools.selectMainTool('selector', true);
     }
 
     function renderAll() {
@@ -182,7 +285,12 @@
         if (action === 'paint') {
           tools.selectMainTool('paint', true);
         } else if (action === 'connect') {
+          const srcId = state.selectedShapeId;
           tools.selectMainTool('line', true);
+          if (state.anchorMode === 'simple' && srcId) {
+            pendingLineSource = { shapeId: srcId, anchor: 'C' };
+            renderShapes();
+          }
         } else if (action === 'props') {
           if (ctx.onOpenShapeProps) ctx.onOpenShapeProps(state.selectedShapeId);
         } else if (action === 'delete') {
@@ -203,10 +311,19 @@
       }
 
       if (dragContext) {
+        const targetX = coords.x - dragContext.offsetX;
+        const targetY = coords.y - dragContext.offsetY;
+        if (!dragContext.hasMoved) {
+          const shape = store.getShapeById(dragContext.shapeId);
+          if (shape && (targetX !== shape.cx || targetY !== shape.cy)) {
+            store.snapshot();
+            dragContext.hasMoved = true;
+          }
+        }
         const moved = store.moveShape(
           dragContext.shapeId,
-          coords.x - dragContext.offsetX,
-          coords.y - dragContext.offsetY,
+          targetX,
+          targetY,
           true
         );
         const el = objectLayer.querySelector(`[data-shape-id="${moved.id}"]`);
@@ -214,7 +331,11 @@
           el.style.left = `${moved.cx - moved.width / 2}px`;
           el.style.top = `${moved.cy - moved.height / 2}px`;
         }
-        renderLines();
+        if (state.autoAnchor) {
+          renderLines();
+        } else {
+          updateConnectedLineCoords(moved.id);
+        }
         updateSelectionToolbar();
       }
 
@@ -230,7 +351,7 @@
     });
 
     stage.addEventListener('pointerdown', function (e) {
-      if (e.button !== 0 || !state.isInitialized) return;
+      if ((e.pointerType === 'mouse' && e.button !== 0) || !state.isInitialized) return;
       if (e.target.closest('.be-selection-toolbar') || e.target.closest('.be-anchor-dot')) return;
 
       const coords = getStageCoords(e);
@@ -251,7 +372,10 @@
 
         if (state.activeToolId === 'paint') {
           const swatch = state.activeOptionByTool.paint;
-          if (swatch) store.paintShape(id, swatch);
+          if (swatch) {
+            try { store.paintShape(id, swatch); }
+            catch (err) { if (ctx.onError) ctx.onError(err.message || String(err)); }
+          }
           return;
         }
 
@@ -263,22 +387,33 @@
           return;
         }
 
-        store.selectShape(id);
-        store.snapshot();
-        longPressStart = { x: coords.x, y: coords.y };
+        // Update selection in-place without destroying hitEl mid-pointerdown
+        suppressSelectRerender = true;
+        try {
+          store.selectShape(id);
+        } finally {
+          suppressSelectRerender = false;
+        }
+        syncShapeSelectionClassesInPlace();
+        renderLines();
+
         clearLongPress();
         longPressStart = { x: coords.x, y: coords.y };
         longPressTimer = setTimeout(function () {
-          dragContext = null;
-          if (ctx.onOpenShapeProps) ctx.onOpenShapeProps(id);
+          longPressTimer = null;
+          if (dragContext && !dragContext.hasMoved) {
+            dragContext = null;
+            if (ctx.onOpenShapeProps) ctx.onOpenShapeProps(id);
+          }
         }, 450);
 
         dragContext = {
           shapeId: id,
           offsetX: coords.x - shape.cx,
-          offsetY: coords.y - shape.cy
+          offsetY: coords.y - shape.cy,
+          hasMoved: false
         };
-        stage.setPointerCapture(e.pointerId);
+        try { stage.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
         rulers.updateHud(coords.x, coords.y);
       } else {
         pendingLineSource = null;
@@ -291,15 +426,45 @@
     stage.addEventListener('pointerup', function (e) {
       clearLongPress();
       if (dragContext) {
+        const wasMoved = dragContext.hasMoved;
         dragContext = null;
-        if (stage.hasPointerCapture(e.pointerId)) {
-          stage.releasePointerCapture(e.pointerId);
+        try {
+          if (stage.hasPointerCapture(e.pointerId)) {
+            stage.releasePointerCapture(e.pointerId);
+          }
+        } catch (_) { /* ignore */ }
+        if (wasMoved) {
+          renderAll();
+        } else {
+          syncShapeSelectionClassesInPlace();
         }
-        renderShapes();
+      }
+    });
+
+    stage.addEventListener('pointercancel', function (e) {
+      clearLongPress();
+      if (dragContext) {
+        dragContext = null;
+        try {
+          if (stage.hasPointerCapture(e.pointerId)) {
+            stage.releasePointerCapture(e.pointerId);
+          }
+        } catch (_) { /* ignore */ }
+        renderAll();
+      }
+    });
+
+    stage.addEventListener('contextmenu', function (e) {
+      if (e.target.closest('.be-shape') || e.target.closest('.be-anchor-dot') || e.target.closest('.be-line-object')) {
+        e.preventDefault();
       }
     });
 
     store.subscribe(function (_state, reason) {
+      if (suppressSelectRerender && reason === 'shape:select') {
+        rulers.updateHud();
+        return;
+      }
       if (reason !== 'shape:move') {
         renderAll();
       }

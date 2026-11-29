@@ -186,109 +186,97 @@ Chamber state is stored locally in `.canvas_chamber.json`:
 
 ```bash
 # Display loaded chamber state and active targets
-node lib/Canvas_Diagrammer/diagrammer_cli.js chamber
+node lib/Canvas_Diagrammer/diagrammer_cli.js Chamber-Status
 
 # Initialize a new diagram file
-node lib/Canvas_Diagrammer/diagrammer_cli.js create-diagram <file> [--name <name>] [--mode simple|complex] [--theme dark|light]
+node lib/Canvas_Diagrammer/diagrammer_cli.js New-File <path> [--name <name>] [--mode simple|complex] [--theme dark|light]
 
 # Bind a diagram file to the loaded chamber
-node lib/Canvas_Diagrammer/diagrammer_cli.js select-file <file>
+node lib/Canvas_Diagrammer/diagrammer_cli.js Select-File <path>
 
-# Display diagram overview and entity count
-node lib/Canvas_Diagrammer/diagrammer_cli.js status
+# Import or export a portable .mfdb132.bejson chunk
+node lib/Canvas_Diagrammer/diagrammer_cli.js Import-Chunk <132path> [--out <path>]
+node lib/Canvas_Diagrammer/diagrammer_cli.js Export-Chunk [--out <132path>]
 
-# Validate diagram schema and referential integrity
-node lib/Canvas_Diagrammer/diagrammer_cli.js validate [file]
+# Update general canvas properties
+node lib/Canvas_Diagrammer/diagrammer_cli.js Canvas-Props [--name <name>] [--theme dark|light] [--grid on|off] [--auto-anchor on|off]
 
-# Export the active diagram to a portable .mfdb132.bejson chunk
-node lib/Canvas_Diagrammer/diagrammer_cli.js export-chunk [output_file]
+# Add, select, move, resize, paint, update, inspect, list, or delete shapes
+node lib/Canvas_Diagrammer/diagrammer_cli.js Shape-Add <square|circle|rectangle|diamond> [--x <cx>] [--y <cy>] [--w <w>] [--h <h>] [--label <text>]
+node lib/Canvas_Diagrammer/diagrammer_cli.js Select-Shape <shape_id>
+node lib/Canvas_Diagrammer/diagrammer_cli.js Shape-Move <x> <y> [--id <shape_id>]
+node lib/Canvas_Diagrammer/diagrammer_cli.js Shape-Resize <w> <h> [--id <shape_id>]
+node lib/Canvas_Diagrammer/diagrammer_cli.js Shape-Paint <#DE2626|gray_hex> [--id <shape_id>]
+node lib/Canvas_Diagrammer/diagrammer_cli.js Shape-Set [--label <text>] [--context <text>] [--color <hex>] [--id <shape_id>]
+node lib/Canvas_Diagrammer/diagrammer_cli.js Shape-Add-Field <name> <string|number|integer|boolean> <value> [--id <shape_id>]
+node lib/Canvas_Diagrammer/diagrammer_cli.js Shape-Remove-Field <name> [--id <shape_id>]
+node lib/Canvas_Diagrammer/diagrammer_cli.js Shape-Inspect [--id <shape_id>]
+node lib/Canvas_Diagrammer/diagrammer_cli.js Shape-List
+node lib/Canvas_Diagrammer/diagrammer_cli.js Objects-List
+node lib/Canvas_Diagrammer/diagrammer_cli.js Shape-Delete [--id <shape_id>]
 
-# Add a geometric shape
-node lib/Canvas_Diagrammer/diagrammer_cli.js add-shape <type> [x y] [--w <width>] [--h <height>] [--label <text>]
+# Connect, select, move, set flow, reanchor, list, inspect, or delete lines
+node lib/Canvas_Diagrammer/diagrammer_cli.js Line-Connect <src_id[:N|W|S|E|C]|x,y> <dst_id[:N|W|S|E|C]|x,y> [--flow neutral|directed|duplex]
+node lib/Canvas_Diagrammer/diagrammer_cli.js Select-Line <line_id>
+node lib/Canvas_Diagrammer/diagrammer_cli.js Line-Move <start|end> <id[:A]|x,y> [--id <line_id>]
+node lib/Canvas_Diagrammer/diagrammer_cli.js Line-Flow <neutral|directed|duplex> [--id <line_id>]
+node lib/Canvas_Diagrammer/diagrammer_cli.js Auto-Reanchor
+node lib/Canvas_Diagrammer/diagrammer_cli.js Line-List
+node lib/Canvas_Diagrammer/diagrammer_cli.js Line-Inspect [--id <line_id>]
+node lib/Canvas_Diagrammer/diagrammer_cli.js Line-Delete [--id <line_id>]
 
-# Target a shape in the chamber
-node lib/Canvas_Diagrammer/diagrammer_cli.js select-shape <shape_id>
-
-# Move shape to new coordinates (uses loaded shape if ID omitted)
-node lib/Canvas_Diagrammer/diagrammer_cli.js move-shape [shape_id] <x> <y>
-
-# Delete shape and cascade-delete connected lines
-node lib/Canvas_Diagrammer/diagrammer_cli.js delete-shape [shape_id]
-
-# List all shapes in the diagram
-node lib/Canvas_Diagrammer/diagrammer_cli.js list-shapes
-
-# Connect two shapes
-node lib/Canvas_Diagrammer/diagrammer_cli.js connect-line <srcId> <dstId> [--src-anchor <anchor>] [--dst-anchor <anchor>] [--flow neutral|directed|duplex]
-
-# Target a line in the chamber
-node lib/Canvas_Diagrammer/diagrammer_cli.js select-line <line_id>
-
-# Modify line flow direction
-node lib/Canvas_Diagrammer/diagrammer_cli.js set-line-flow [line_id] <neutral|directed|duplex>
-
-# Delete connector line
-node lib/Canvas_Diagrammer/diagrammer_cli.js delete-line [line_id]
-
-# List all connector lines
-node lib/Canvas_Diagrammer/diagrammer_cli.js list-lines
-
-# Recalculate and snap all lines to closest anchor pairs
-node lib/Canvas_Diagrammer/diagrammer_cli.js auto-reanchor
-
-# Set custom metadata property on a shape
-node lib/Canvas_Diagrammer/diagrammer_cli.js set-shape-prop [shape_id] <key> <value>
-
-# Retrieve custom metadata property from a shape
-node lib/Canvas_Diagrammer/diagrammer_cli.js get-shape-prop [shape_id] <key>
-
-# Paint shape with theme-aware color
-node lib/Canvas_Diagrammer/diagrammer_cli.js paint-shape [shape_id] <#DE2626|gray_hex>
+# Clear chamber selection, undo/redo, validate, or view live MFDB-132 schema
+node lib/Canvas_Diagrammer/diagrammer_cli.js Clear-Selection
+node lib/Canvas_Diagrammer/diagrammer_cli.js Undo
+node lib/Canvas_Diagrammer/diagrammer_cli.js Redo
+node lib/Canvas_Diagrammer/diagrammer_cli.js Validate [--file <path>]
+node lib/Canvas_Diagrammer/diagrammer_cli.js Schema-View
 ```
 
 ---
 
 ## Technical Specifications & Schemas
 
-### Canvas Diagram MFDB-132 Manifest Envelope
-Every diagram export conforms strictly to the canonical BEJSON 104a envelope:
+### Canvas Diagram MFDB-132 Package Envelope
+Every diagram export conforms to the canonical BEJSON 104a `MFDB-132` chunk envelope containing `104a.mfdb.bejson`, `data/diagram_meta.bejson`, `data/shape_###.bejson`, and `data/line_###.bejson` with per-file SHA-256 hashes.
 
-```json
-{
-  "Format": "BEJSON",
-  "Format_Version": "104a",
-  "Format_Creator": "Elton Boehnen",
-  "Records_Type": [
-    "Canvas_Diagram_Manifest"
-  ],
-  "Fields": [
-    { "name": "diagram_name", "type": "string" },
-    { "name": "anchor_mode", "type": "string" },
-    { "name": "theme", "type": "string" },
-    { "name": "shape_count", "type": "integer" },
-    { "name": "line_count", "type": "integer" },
-    { "name": "created_at", "type": "string" },
-    { "name": "updated_at", "type": "string" }
-  ],
-  "Values": [
-    [
-      "System_Architecture",
-      "complex",
-      "dark",
-      4,
-      3,
-      "2026-11-28T02:00:00Z",
-      "2026-11-28T02:15:00Z"
-    ]
-  ]
-}
-```
+### Diagram Metadata Schema (`diagram_meta.bejson`)
+`diagram_uuid` (`string`), `db_name` (`string`), `anchor_mode` (`string`), `auto_anchor` (`boolean`), `theme` (`string`), `canvas_mode` (`integer`), `world_width` (`integer`), `world_height` (`integer`), `show_grid` (`boolean`), `next_shape_id` (`integer`), `next_line_id` (`integer`), `updated_at` (`string`).
 
-### Shape Entity Schema (`shape_entities`)
-Individual shape instances maintain positional, dimension, styling, and label attributes:
-
+### Shape Entity Schema (`shape_###.bejson`)
 | Field Name | Type | Description |
 |---|---|---|
+| `shape_id` | `integer` | Primary key identifier for the canvas shape |
+| `shape_uuid` | `string` | UUID v4 identifier for the shape entity |
+| `shape_type` | `string` | Primitive geometry: `square`, `circle`, `rectangle`, `diamond` |
+| `shape_label` | `string` | Display label (auto-wrapped to 3 lines x 12 chars max) |
+| `shape_context` | `string` | Internal schema notes for AI & consumers (hidden on canvas) |
+| `pos_cx` | `number` | Horizontal stage coordinate (center point) |
+| `pos_cy` | `number` | Vertical stage coordinate (center point) |
+| `width` | `number` | Bounding width in pixels |
+| `height` | `number` | Bounding height in pixels |
+| `shape_color` | `string` | Hex fill color (`#DE2626` or theme-managed gray) |
+| `font_color` | `string` | Calculated high-contrast text color (`#000000` or `#FFFFFF`) |
+| `z_index` | `integer` | BEHTML Layer 4 elevation (`128`) |
+| `custom_fields_json` | `string` | JSON-serialized array of typed custom metadata fields |
+
+### Line Entity Schema (`line_###.bejson`)
+| Field Name | Type | Description |
+|---|---|---|
+| `line_id` | `integer` | Primary key identifier for the connector line |
+| `line_uuid` | `string` | UUID v4 identifier for the line entity |
+| `src_shape_id` | `integer` | Originating shape ID (`0` if free endpoint) |
+| `src_anchor` | `string` | Originating anchor port (`C` in Simple; `N`, `W`, `S`, `E` in Complex) |
+| `src_x` | `number` | Resolved source X coordinate |
+| `src_y` | `number` | Resolved source Y coordinate |
+| `dst_shape_id` | `integer` | Terminating shape ID (`0` if free endpoint) |
+| `dst_anchor` | `string` | Terminating anchor port (`C` in Simple; `N`, `W`, `S`, `E` in Complex) |
+| `dst_x` | `number` | Resolved target X coordinate |
+| `dst_y` | `number` | Resolved target Y coordinate |
+| `flow_mode` | `string` | Flow indicator: `neutral`, `directed`, or `duplex` |
+| `z_index` | `integer` | BEHTML Layer 3 elevation (`96`) |
+
+---|---|---|
 | `shape_id` | `integer` | Primary key identifier for the canvas shape |
 | `shape_type` | `string` | Primitive geometry: `square`, `circle`, `rectangle`, `diamond` |
 | `cx` | `number` | Horizontal stage coordinate (center point) |

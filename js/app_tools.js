@@ -113,10 +113,21 @@
         btn.title = opt.label;
         btn.setAttribute('aria-label', opt.label);
         btn.setAttribute('aria-pressed', String(isSelected));
-        const iconHtml = opt.swatch
-          ? `<span style="display:inline-block;width:14px;height:14px;background:${opt.swatch};border:1px solid #000;"></span>`
-          : opt.icon;
-        btn.innerHTML = `${iconHtml}<span class="be-tool-btn__label">${opt.label}</span>`;
+        if (opt.swatch) {
+          const sw = document.createElement('span');
+          sw.style.display = 'inline-block';
+          sw.style.width = '14px';
+          sw.style.height = '14px';
+          sw.style.backgroundColor = opt.swatch;
+          sw.style.border = '1px solid #000000';
+          btn.appendChild(sw);
+        } else {
+          btn.innerHTML = opt.icon;
+        }
+        const lbl = document.createElement('span');
+        lbl.className = 'be-tool-btn__label';
+        lbl.textContent = opt.label;
+        btn.appendChild(lbl);
         btn.addEventListener('click', function () { selectToolOption(tool.id, opt.id); });
         toolOptionsTrack.appendChild(btn);
       });

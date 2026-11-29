@@ -68,6 +68,7 @@
     const startupDbInput = document.getElementById('be-startup-dbname');
     const startupAnchorSel = document.getElementById('be-startup-anchormode');
     const startupThemeSel = document.getElementById('be-startup-theme');
+    const startupCanvasSel = document.getElementById('be-startup-canvasmode');
     const startupCreateBtn = document.getElementById('be-startup-create');
     const startupImportBtn = document.getElementById('be-startup-import');
     const startupError = document.getElementById('be-startup-error');
@@ -106,6 +107,7 @@
     const lineDialogInfo = document.getElementById('be-line-dialog-info');
     const lineDialogClose = document.getElementById('be-line-dialog-close');
     const lineDialogDelete = document.getElementById('be-line-dialog-delete');
+    const lineDialogError = document.getElementById('be-line-dialog-error');
     let activeLineDialogId = null;
 
     // Layer 6: Shape Properties Fullscreen
@@ -132,6 +134,19 @@
 
     function syncThemeBody() {
       document.body.dataset.theme = state.theme || 'dark';
+    }
+
+    let statusErrTimer = null;
+    function showStatusError(msg) {
+      if (!menubarStatus) return;
+      menubarStatus.textContent = `ERR: ${String(msg || 'Action rejected')}`;
+      menubarStatus.style.color = '#DE2626';
+      if (statusErrTimer) clearTimeout(statusErrTimer);
+      statusErrTimer = setTimeout(function () {
+        statusErrTimer = null;
+        menubarStatus.style.color = '';
+        updateMenubarStatus();
+      }, 3200);
     }
 
     function updateMenubarStatus() {
@@ -166,7 +181,8 @@
       store.createNewDiagram({
         name: (startupDbInput.value || '').trim() || 'untitled_diagram',
         anchorMode: startupAnchorSel.value,
-        theme: startupThemeSel.value
+        theme: startupThemeSel.value,
+        canvasMode: startupCanvasSel ? Number(startupCanvasSel.value) : 1
       });
       closeStartupGate();
       updateMenubarStatus();
@@ -229,7 +245,7 @@
     }
 
     cpropsSave.addEventListener('click', function () {
-      if (cpropsName.value.trim()) state.dbName = cpropsName.value.trim();
+      if (cpropsName.value.trim()) store.setDbName(cpropsName.value.trim());
       if (state.anchorMode === 'complex' && cpropsAutoAnchor.checked !== state.autoAnchor) {
         store.setAutoAnchor(cpropsAutoAnchor.checked);
       }
@@ -249,6 +265,7 @@
       activeLineDialogId = line.id;
       lineDialogTitle.textContent = `Line #${line.id}`;
       lineDialogInfo.textContent = `${line.srcShapeId || 'pt'}:${line.srcAnchor || ''} -> ${line.dstShapeId || 'pt'}:${line.dstAnchor || ''} (${line.flowMode})`;
+      if (lineDialogError) { lineDialogError.textContent = ''; lineDialogError.classList.add('be-hidden'); }
       lineDialog.classList.remove('be-hidden');
     }
 
@@ -260,8 +277,15 @@
     lineDialog.addEventListener('click', function (e) {
       const flowBtn = e.target.closest('[data-line-flow]');
       if (flowBtn && activeLineDialogId) {
-        store.setLineFlow(activeLineDialogId, flowBtn.dataset.lineFlow);
-        closeLineDialog();
+        try {
+          store.setLineFlow(activeLineDialogId, flowBtn.dataset.lineFlow);
+          closeLineDialog();
+        } catch (err) {
+          if (lineDialogError) {
+            lineDialogError.textContent = String(err.message || err);
+            lineDialogError.classList.remove('be-hidden');
+          }
+        }
       }
     });
     lineDialogDelete.addEventListener('click', function () {
@@ -278,7 +302,12 @@
       (shape.customFields || []).forEach(function (f) {
         const li = document.createElement('li');
         li.className = 'be-objects-item';
-        li.innerHTML = `<span><strong>${f.name}</strong> (${f.type}): ${String(f.value)}</span>`;
+        const span = document.createElement('span');
+        const strong = document.createElement('strong');
+        strong.textContent = f.name;
+        span.appendChild(strong);
+        span.appendChild(document.createTextNode(` (${f.type}): ${String(f.value)}`));
+        li.appendChild(span);
         const rm = document.createElement('button');
         rm.type = 'button';
         rm.className = 'be-btn-mini';
@@ -336,23 +365,40 @@
       const raw = spropsNewFVal.value;
       if (!fname) return;
       let val = raw;
-      if (ftype === 'number') val = Number(raw);
-      else if (ftype === 'integer') val = parseInt(raw, 10);
-      else if (ftype === 'boolean') val = raw === 'true' || raw === '1';
-      store.addCustomField(activeShapePropsId, fname, ftype, val);
-      spropsNewFName.value = '';
-      spropsNewFVal.value = '';
-      renderShapeCustomFields(store.getShapeById(activeShapePropsId));
+      if (ftype === 'number') {
+        val = Number(raw);
+        if (!Number.isFinite(val)) { spropsNewFVal.focus(); return; }
+      } else if (ftype === 'integer') {
+        val = Number(raw);
+        if (!Number.isInteger(val)) { spropsNewFVal.focus(); return; }
+      } else if (ftype === 'boolean') {
+        val = raw === 'true' || raw === '1';
+      }
+      try {
+        store.addCustomField(activeShapePropsId, fname, ftype, val);
+        spropsNewFName.value = '';
+        spropsNewFVal.value = '';
+        renderShapeCustomFields(store.getShapeById(activeShapePropsId));
+      } catch (_) {
+        spropsNewFName.focus();
+      }
     });
 
     spropsSaveBtn.addEventListener('click', function () {
       if (!activeShapePropsId) return;
+      const nextX = Number(spropsX.value);
+      const nextY = Number(spropsY.value);
+      if (!Number.isFinite(nextX) || !Number.isFinite(nextY)) {
+        spropsX.focus();
+        return;
+      }
       store.updateShapeProps(activeShapePropsId, {
         label: spropsLabel.value,
         context: spropsContext.value,
-        color: activeShapeSwatch
+        color: activeShapeSwatch,
+        cx: nextX,
+        cy: nextY
       });
-      store.moveShape(activeShapePropsId, Number(spropsX.value), Number(spropsY.value));
       closeShapeProps();
     });
     spropsCloseBtn.addEventListener('click', closeShapeProps);
@@ -379,7 +425,12 @@
 
         const head = document.createElement('div');
         head.className = 'be-obj-card__head';
-        head.innerHTML = `<span>${isExpanded ? '▼' : '▶'} SHAPE #${s.id} [${s.type}] ${s.label}</span><span>(${s.cx},${s.cy})</span>`;
+        const headLeft = document.createElement('span');
+        headLeft.textContent = `${isExpanded ? '▼' : '▶'} SHAPE #${s.id} [${s.type}] ${s.label}`;
+        const headRight = document.createElement('span');
+        headRight.textContent = `(${s.cx},${s.cy})`;
+        head.appendChild(headLeft);
+        head.appendChild(headRight);
         head.addEventListener('click', function () {
           store.selectShape(s.id);
           if (panelState.expandedObjects.has(key)) panelState.expandedObjects.delete(key);
@@ -391,10 +442,15 @@
         if (isExpanded) {
           const body = document.createElement('div');
           body.className = 'be-obj-card__body';
-          body.innerHTML =
-            `<div><strong>ENTITY:</strong> ${entityFile}</div>` +
-            `<div><strong>SIZE:</strong> ${s.width}×${s.height} · <strong>COLOR:</strong> ${s.color}</div>` +
-            `<div><strong>FIELDS:</strong> ${(s.customFields || []).length}</div>`;
+          const row1 = document.createElement('div');
+          row1.textContent = `ENTITY: ${entityFile}`;
+          const row2 = document.createElement('div');
+          row2.textContent = `SIZE: ${s.width}×${s.height} · COLOR: ${s.color}`;
+          const row3 = document.createElement('div');
+          row3.textContent = `FIELDS: ${(s.customFields || []).length}`;
+          body.appendChild(row1);
+          body.appendChild(row2);
+          body.appendChild(row3);
           const actions = document.createElement('div');
           actions.className = 'be-obj-card__actions';
 
@@ -440,7 +496,12 @@
 
         const head = document.createElement('div');
         head.className = 'be-obj-card__head';
-        head.innerHTML = `<span>${isExpanded ? '▼' : '▶'} LINE #${l.id} [${l.flowMode}]</span><span>${routeStr}</span>`;
+        const lHeadLeft = document.createElement('span');
+        lHeadLeft.textContent = `${isExpanded ? '▼' : '▶'} LINE #${l.id} [${l.flowMode}]`;
+        const lHeadRight = document.createElement('span');
+        lHeadRight.textContent = routeStr;
+        head.appendChild(lHeadLeft);
+        head.appendChild(lHeadRight);
         head.addEventListener('click', function () {
           store.selectLine(l.id);
           if (panelState.expandedObjects.has(key)) panelState.expandedObjects.delete(key);
@@ -452,10 +513,15 @@
         if (isExpanded) {
           const body = document.createElement('div');
           body.className = 'be-obj-card__body';
-          body.innerHTML =
-            `<div><strong>ENTITY:</strong> ${entityFile}</div>` +
-            `<div><strong>ENDPOINTS:</strong> (${ep.srcX},${ep.srcY}) -> (${ep.dstX},${ep.dstY})</div>` +
-            `<div><strong>FLOW:</strong> ${l.flowMode.toUpperCase()}</div>`;
+          const lRow1 = document.createElement('div');
+          lRow1.textContent = `ENTITY: ${entityFile}`;
+          const lRow2 = document.createElement('div');
+          lRow2.textContent = `ENDPOINTS: (${ep.srcX},${ep.srcY}) -> (${ep.dstX},${ep.dstY})`;
+          const lRow3 = document.createElement('div');
+          lRow3.textContent = `FLOW: ${l.flowMode.toUpperCase()}`;
+          body.appendChild(lRow1);
+          body.appendChild(lRow2);
+          body.appendChild(lRow3);
           const actions = document.createElement('div');
           actions.className = 'be-obj-card__actions';
 
@@ -495,7 +561,10 @@
       } else if (panelState.schemaTab === 'manifest') {
         schemaPreEl.textContent = pkg.Values[0] ? pkg.Values[0][2] : '';
       } else {
-        schemaPreEl.textContent = JSON.stringify({ shapes: state.shapes, lines: state.lines }, null, 2);
+        const entitiesDoc = (typeof store.buildLiveEntitiesSchema === 'function')
+          ? store.buildLiveEntitiesSchema()
+          : { shapes: state.shapes, lines: state.lines };
+        schemaPreEl.textContent = JSON.stringify(entitiesDoc, null, 2);
       }
       schemaValidEl.textContent = 'VALID MFDB-132';
     }
@@ -530,10 +599,30 @@
       });
     });
 
-    store.subscribe(function () {
+    let schemaDebounceTimer = null;
+    function scheduleSchemaRender() {
+      if (!panelState.showSchema) return;
+      if (schemaDebounceTimer) clearTimeout(schemaDebounceTimer);
+      schemaDebounceTimer = setTimeout(function () {
+        schemaDebounceTimer = null;
+        renderSchemaPanel();
+      }, 150);
+    }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (!spropsPanel.classList.contains('be-hidden')) closeShapeProps();
+      else if (!lineDialog.classList.contains('be-hidden')) closeLineDialog();
+      else if (!cpropsDialog.classList.contains('be-hidden')) closeCanvasProps();
+    });
+
+    store.subscribe(function (_s, reason) {
       updateMenubarStatus();
-      if (panelState.showObjects) renderObjectsPanel();
-      if (panelState.showSchema) renderSchemaPanel();
+      if (panelState.showObjects && reason !== 'shape:move') renderObjectsPanel();
+      if (panelState.showSchema) {
+        if (reason === 'shape:move') scheduleSchemaRender();
+        else renderSchemaPanel();
+      }
     });
 
     return {
@@ -546,7 +635,8 @@
       openLineDialog,
       openShapeProps,
       toggleObjectsPanel,
-      toggleSchemaPanel
+      toggleSchemaPanel,
+      showStatusError
     };
   }
 

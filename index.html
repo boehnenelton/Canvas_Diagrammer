@@ -195,6 +195,13 @@
           </select>
         </div>
         <div class="be-startup-form-row">
+          <select class="be-input" id="be-startup-canvasmode" aria-label="Canvas Mode">
+            <option value="1">Single Canvas (Scaled)</option>
+            <option value="2">4 Canvases (2x2 Paged)</option>
+            <option value="0">Legacy (Viewport-Bound)</option>
+          </select>
+        </div>
+        <div class="be-startup-form-row">
           <button type="button" class="be-btn-primary" id="be-startup-create" style="width: 100%;">Create New</button>
         </div>
       </div>
@@ -258,6 +265,7 @@
           <button type="button" class="be-btn-secondary" data-line-flow="duplex">Duplex</button>
           <button type="button" class="be-btn-primary" id="be-line-dialog-delete">Delete</button>
         </div>
+        <div class="be-startup-error be-hidden" id="be-line-dialog-error" role="alert"></div>
       </div>
     </div>
   </div>

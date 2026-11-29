@@ -4,6 +4,26 @@ All notable changes to the Canvas_Diagrammer project will be documented in this 
 
 The format is based on Keep a Changelog, and this project adheres to PolyForm Noncommercial License 1.0.0.
 
+## [1.0.2-PKG106] - 2026-11-29
+- Fixed startup `Create New` failure (`TypeError: Assignment to constant variable.`): changed `const backingStore` to `let backingStore` in `lib/Canvas_Diagrammer/lib_bejson_Canvas_Diagrammer_core.js` so `createNewDiagram()` and `importMfdb132()` can reinitialize `backingStore` for the selected `canvasMode`.
+- Added Playwright E2E UI test suite `tests/test_playwright_ui.py` covering startup gate `Create New`, shape placement, selector drag, MFDB-132 export, and MFDB-132 file import.
+- Bumped `Package_Version` to `106` in `bejson_project.json` with new `Versioned_UUID`.
+
+## [1.0.2-PKG105] - 2026-11-28
+- Fixed object moving on canvas: anchor dots (`.be-anchor-dot`) are now rendered only when the Line tool is active (`state.activeToolId === 'line'`) instead of overlaying selected shapes in Selector mode and intercepting `pointerdown` at the shape center; selection class updates run in-place during `pointerdown` without destroying the active `.be-shape` DOM target mid-gesture.
+- Improved Line tool interaction: selecting the Line tool displays 22px anchor dots on all shapes (`C` in Simple mode, `N/W/S/E` in Complex mode); clicking Anchor 1 highlights it active (`.be-anchor-dot--active`) and clicking Anchor 2 connects the line while keeping anchors visible for subsequent connections.
+- Promoted connector lines to first-class canvas objects (`entityName: 'line_NNN'`, `objectType: 'line'`, `type: 'line'`, `label`, midpoint `cx`/`cy`, SVG `.be-connector-hit` 16px touch target + `.be-line-midpoint` handle) and added `store.buildLiveEntitiesSchema()` so the Live BEJSON Schema `Entities` tab renders a valid BEJSON 104a `DiagramObjectEntities` table covering both shape and line entities.
+- Raised `.be-overlay-panel` z-index to `155` above `.be-object-layer` (`128`) and set `.be-connector-layer` `pointer-events: none` with stroke-level hit events.
+- Bumped `Project_Version` to `1.0.2` and `Package_Version` to `105` in `bejson_project.json` with new `Versioned_UUID`.
+
+## [1.0.1-PKG104] - 2026-11-27
+- Hardened `lib_bejson_Canvas_Diagrammer_validator.js` and `lib_bejson_Canvas_Diagrammer_core.js` with duplicate line ID detection, finite/positive geometry validation, prototype-pollution guards (`__proto__`/`constructor`/`prototype`), safe JSON import parsing, ID collision prevention, and sanitized `setDbName`.
+- Eliminated `innerHTML` XSS sinks across `js/app_panels.js` and `js/app_tools.js` using safe DOM APIs.
+- Fixed UI bugs: `.be-menubar` z-index stacking context, dark-theme 8-lane grid contrast, `SQ: NaNxNaN` HUD readout, unhandled `connectLine`/`setLineFlow`/`paintShape` UI exceptions, and drag undo-snapshot pollution.
+- Optimized drag performance with O(connected) SVG endpoint updates and 150ms debounced schema SHA-256 serialization.
+- Added persistent `Undo`, `Redo`, and `Auto-Reanchor` commands and strict 49-column help formatting to `diagrammer_cli.js`, and synced `README.md` CLI and schema tables with implementation.
+- Bumped `Project_Version` to `1.0.1` and `Package_Version` to `104` in `bejson_project.json` with new `Versioned_UUID`.
+
 ## [1.0.0-PKG103] - 2026-11-28
 - Cleaned repository of legacy framework artifacts, obsolete tests, and scratch files.
 - Resized all UI screenshot assets in `images/` to the 420p aspect-ratio standard.

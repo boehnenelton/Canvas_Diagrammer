@@ -81,7 +81,8 @@
     rulers: rulers,
     tools: tools,
     onOpenShapeProps: panels.openShapeProps,
-    onOpenLineDialog: panels.openLineDialog
+    onOpenLineDialog: panels.openLineDialog,
+    onError: panels.showStatusError
   });
 
   function closeAllMenus() {

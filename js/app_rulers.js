@@ -103,7 +103,8 @@
         ctxG.setTransform(dpr, 0, 0, dpr, 0, 0);
         ctxG.clearRect(0, 0, w, h);
 
-        ctxG.strokeStyle = 'rgba(0, 0, 0, 0.12)';
+        const isDark = state.theme === 'dark';
+        ctxG.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.12)';
         ctxG.lineWidth = 1;
 
         for (let i = 1; i < BEHTML_LANES; i++) {
@@ -114,7 +115,7 @@
           ctxG.stroke();
         }
 
-        ctxG.strokeStyle = 'rgba(0, 0, 0, 0.06)';
+        ctxG.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.06)';
         for (let y = BEHTML_RY; y < h; y += BEHTML_RY) {
           ctxG.beginPath();
           ctxG.moveTo(0, y + 0.5);
@@ -138,7 +139,7 @@
       }
 
       if (sel) {
-        text += ` | SQ: ${Math.round(sel.size)}x${Math.round(sel.size)}`;
+        text += ` | ${String(sel.type || 'SHAPE').toUpperCase()}: ${Math.round(sel.width)}x${Math.round(sel.height)}`;
       } else {
         text += ` | 1-LANE: ${lanePx}px`;
       }
