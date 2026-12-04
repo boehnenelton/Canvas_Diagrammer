@@ -49,13 +49,30 @@
         return;
       }
       const shape = state.selectedShapeId ? store.getShapeById(state.selectedShapeId) : null;
-      if (!shape) {
+      const line = !shape && state.selectedLineId ? store.getLineById(state.selectedLineId) : null;
+      if (!shape && !line) {
         selectionToolbar.classList.add('be-hidden');
         return;
       }
+      const isLine = Boolean(line);
+      selectionToolbar.querySelectorAll('[data-sel-action]').forEach(function (btn) {
+        const act = btn.dataset.selAction;
+        if (act === 'flip-flow') {
+          btn.classList.toggle('be-hidden', !isLine);
+        } else if (act === 'move' || act === 'lock' || act === 'quick-label' || act === 'connect') {
+          btn.classList.toggle('be-hidden', isLine);
+        } else {
+          btn.classList.remove('be-hidden');
+        }
+      });
       selectionToolbar.classList.remove('be-hidden');
-      selectionToolbar.style.left = `${shape.cx}px`;
-      selectionToolbar.style.top = `${Math.max(36, shape.cy - shape.height / 2 - 8)}px`;
+      if (shape) {
+        selectionToolbar.style.left = `${shape.cx}px`;
+        selectionToolbar.style.top = `${Math.max(36, shape.cy - shape.height / 2 - 8)}px`;
+      } else if (line) {
+        selectionToolbar.style.left = `${line.cx || 0}px`;
+        selectionToolbar.style.top = `${Math.max(36, (line.cy || 0) - 24)}px`;
+      }
     }
 
     function syncShapeSelectionClassesInPlace() {
@@ -72,17 +89,13 @@
         e.stopPropagation();
         store.selectLine(line.id);
         clearLongPress();
-        longPressTimer = setTimeout(function () {
-          longPressTimer = null;
-          if (ctx.onOpenLineDialog) ctx.onOpenLineDialog(line.id);
-        }, 450);
       });
       targetEl.addEventListener('pointerup', clearLongPress);
       targetEl.addEventListener('click', function (e) {
         e.stopPropagation();
         clearLongPress();
         store.selectLine(line.id);
-        if (ctx.onOpenLineDialog) ctx.onOpenLineDialog(line.id);
+        updateSelectionToolbar();
       });
     }
 
@@ -282,16 +295,24 @@
         const btn = e.target.closest('[data-sel-action]');
         if (!btn) return;
         const action = btn.dataset.selAction;
-        if (action === 'flip-flow' && state.selectedLineId) {
-          const line = store.getLineById(state.selectedLineId);
-          if (line) {
-            const tmpShape = line.srcShapeId;
-            const tmpAnchor = line.srcAnchor;
-            line.srcShapeId = line.dstShapeId;
-            line.srcAnchor = line.dstAnchor;
-            line.dstShapeId = tmpShape;
-            line.dstAnchor = tmpAnchor;
-            renderLines();
+        if (state.selectedLineId && !state.selectedShapeId) {
+          if (action === 'flip-flow') {
+            const line = store.getLineById(state.selectedLineId);
+            if (line) {
+              const tmpShape = line.srcShapeId;
+              const tmpAnchor = line.srcAnchor;
+              line.srcShapeId = line.dstShapeId;
+              line.srcAnchor = line.dstAnchor;
+              line.dstShapeId = tmpShape;
+              line.dstAnchor = tmpAnchor;
+              renderLines();
+              updateSelectionToolbar();
+            }
+          } else if (action === 'props') {
+            if (ctx.onOpenLineDialog) ctx.onOpenLineDialog(state.selectedLineId);
+          } else if (action === 'delete') {
+            store.deleteLine(state.selectedLineId);
+            updateSelectionToolbar();
           }
           return;
         }
@@ -430,14 +451,6 @@
         renderLines();
 
         clearLongPress();
-        longPressStart = { x: coords.x, y: coords.y };
-        longPressTimer = setTimeout(function () {
-          longPressTimer = null;
-          if (dragContext && !dragContext.hasMoved) {
-            dragContext = null;
-            if (ctx.onOpenShapeProps) ctx.onOpenShapeProps(id);
-          }
-        }, 450);
 
         dragContext = {
           shapeId: id,
