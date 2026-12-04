@@ -72,7 +72,7 @@ Upon launch, Canvas Diagrammer requires explicit session initialization:
 ## Core Features & Visual Interface Tour
 
 ### Top Menu Bar & Contextual Toolbars
-The top system row provides standard desktop-grade menu bars (`File`, `Edit`, `View`, `Tools`, `Apps`) alongside live session indicators. Directly beneath the menu bar, dual scrollable toolbars offer instant access to drawing primitives, selection controls, paint palettes, and line flow modifiers.
+The top system row provides standard desktop-grade menu bars (`File`, `Edit`, `View`, `Tools`, `Apps`) alongside live session indicators. **View → Snap to Grid** snaps placed and dragged shapes to the 32px grid (default off). Directly beneath the menu bar, dual scrollable toolbars offer instant access to drawing primitives, selection controls, paint palettes, and line flow modifiers.
 
 ![Tools Dropdown & Workspace Toolbars](images/02_tools_dropdown_open.png)  
 *_Figure 3: Dual Workspace Toolbars and Contextual Tools Menu_*

@@ -30,6 +30,7 @@
   const coordsHud = document.getElementById('be-coords-hud');
 
   const viewGridCheck = document.getElementById('be-check-grid');
+  const viewSnapCheck = document.getElementById('be-check-snap');
   const viewAutoAnchorCheck = document.getElementById('be-check-auto-anchor');
   const viewObjectsCheck = document.getElementById('be-check-objects');
   const viewSchemaCheck = document.getElementById('be-check-schema');
@@ -57,6 +58,7 @@
 
   function syncMenuChecks(panelState) {
     if (viewGridCheck) viewGridCheck.textContent = state.showGrid ? 'ON' : '';
+    if (viewSnapCheck) viewSnapCheck.textContent = state.snapToGrid ? 'ON' : '';
     if (viewAutoAnchorCheck) {
       viewAutoAnchorCheck.textContent = (state.anchorMode === 'complex' && state.autoAnchor) ? 'ON' : '';
     }
@@ -131,6 +133,9 @@
         store.setShowGrid(!state.showGrid);
         rulers.drawRulersAndGrid();
         syncMenuChecks(panels.panelState);
+      } else if (action === 'view:snap') {
+        store.setSnapToGrid(!state.snapToGrid);
+        syncMenuChecks(panels.panelState);
       } else if (action === 'view:auto-anchor') {
         if (state.anchorMode === 'complex') {
           store.setAutoAnchor(!state.autoAnchor);
@@ -176,6 +181,7 @@
       rulers.drawRulersAndGrid();
       syncMenuChecks(panels.panelState);
     }
+    if (reason === 'view:snap') syncMenuChecks(panels.panelState);
   });
 
   window.addEventListener('resize', function () {

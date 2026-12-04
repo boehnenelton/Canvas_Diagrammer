@@ -39,6 +39,10 @@
             <span>Toggle 8-Lane Grid</span>
             <span class="be-menubar__check" id="be-check-grid"></span>
           </button>
+          <button type="button" class="be-menubar__option" role="menuitem" data-action="view:snap">
+            <span>Snap to Grid</span>
+            <span class="be-menubar__check" id="be-check-snap"></span>
+          </button>
           <button type="button" class="be-menubar__option" role="menuitem" data-action="view:auto-anchor">
             <span>Auto-Anchor (Complex)</span>
             <span class="be-menubar__check" id="be-check-auto-anchor"></span>
@@ -115,9 +119,11 @@
         <div class="be-object-layer" id="be-object-layer"></div>
         <!-- Compact Selection Toolbar above selected shape -->
         <div class="be-selection-toolbar be-hidden" id="be-selection-toolbar" role="toolbar" aria-label="Shape Quick Actions">
-          <button type="button" class="be-sel-btn" data-sel-action="paint">Paint</button>
+          <button type="button" class="be-sel-btn" data-sel-action="move">Move</button>
+          <button type="button" class="be-sel-btn" data-sel-action="lock">Lock</button>
+          <button type="button" class="be-sel-btn" data-sel-action="quick-label">Label</button>
           <button type="button" class="be-sel-btn" data-sel-action="connect">Line</button>
-          <button type="button" class="be-sel-btn" data-sel-action="props">Props</button>
+          <button type="button" class="be-sel-btn" data-sel-action="flip-flow">Flip</button>
           <button type="button" class="be-sel-btn be-sel-btn--danger" data-sel-action="delete">Del</button>
         </div>
         <div class="be-coords-hud" id="be-coords-hud">X: 0  Y: 0</div>

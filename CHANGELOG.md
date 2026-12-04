@@ -4,6 +4,13 @@ All notable changes to the Canvas_Diagrammer project will be documented in this 
 
 The format is based on Keep a Changelog, and this project adheres to PolyForm Noncommercial License 1.0.0.
 
+## [1.0.3-PKG107] - 2026-11-30
+- Added **View → Snap to Grid** (`data-action="view:snap"`, `#be-check-snap` ON indicator; default OFF). Snapping quantizes a shape centre to a 32px square grid (`BEHTML_RY`) on placement and drag; the grid origin is world `(0,0)`, so snap lines coincide with the visible Ry=32 row lines. Collision resolution runs after snapping, so shapes never overlap because of the grid.
+- `lib/lib_bejson_canvas_core.js` 1.1.0 -> 1.2.0 (identical to the copy in Canvas_Flow `lib/Canvas/`): new pure helper `snapToGrid(cx, cy, cfg)` and `DEFAULT_SNAP_SIZE`; store `state.snapToGrid` / `state.snapSize`, `setSnapToGrid(flag)`, `snapPoint(cx, cy)`; `addObject` / `moveObject` snap before collision. Mode 2 snaps relative to the containing page origin and stays inside the page. Snap is a view preference and is never exported, so MFDB-132 bytes and the mode 0 golden baseline are unchanged.
+- `lib_bejson_Canvas_Diagrammer_core.js`: `state.snapToGrid`, `setSnapToGrid(flag)` (emits `view:snap`); `addShape` and `moveShape` snap through `CanvasCore.snapToGrid` before `resolveDropPosition` / `resolveDragPosition`.
+- Added `tests/test_canvas_snap.js`; `tests/test_canvas_core.js` now asserts core `VERSION` 1.2.0.
+- Bumped `Project_Version` to `1.0.3` and `Package_Version` to `107` in `bejson_project.json` with new `Versioned_UUID`.
+
 ## [1.0.2-PKG106] - 2026-11-29
 - Fixed startup `Create New` failure (`TypeError: Assignment to constant variable.`): changed `const backingStore` to `let backingStore` in `lib/Canvas_Diagrammer/lib_bejson_Canvas_Diagrammer_core.js` so `createNewDiagram()` and `importMfdb132()` can reinitialize `backingStore` for the selected `canvasMode`.
 - Added Playwright E2E UI test suite `tests/test_playwright_ui.py` covering startup gate `Create New`, shape placement, selector drag, MFDB-132 export, and MFDB-132 file import.

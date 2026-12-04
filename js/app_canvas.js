@@ -280,9 +280,41 @@
     if (selectionToolbar) {
       selectionToolbar.addEventListener('click', function (e) {
         const btn = e.target.closest('[data-sel-action]');
-        if (!btn || !state.selectedShapeId) return;
+        if (!btn) return;
         const action = btn.dataset.selAction;
-        if (action === 'paint') {
+        if (action === 'flip-flow' && state.selectedLineId) {
+          const line = store.getLineById(state.selectedLineId);
+          if (line) {
+            const tmpShape = line.srcShapeId;
+            const tmpAnchor = line.srcAnchor;
+            line.srcShapeId = line.dstShapeId;
+            line.srcAnchor = line.dstAnchor;
+            line.dstShapeId = tmpShape;
+            line.dstAnchor = tmpAnchor;
+            renderLines();
+          }
+          return;
+        }
+        if (!state.selectedShapeId) return;
+        if (action === 'move') {
+          tools.selectMainTool('select', true);
+        } else if (action === 'lock') {
+          const shape = store.getShapeById(state.selectedShapeId);
+          if (shape) {
+            shape.locked = !shape.locked;
+            btn.textContent = shape.locked ? 'Unlock' : 'Lock';
+            renderShapes();
+          }
+        } else if (action === 'quick-label') {
+          const shape = store.getShapeById(state.selectedShapeId);
+          if (shape) {
+            const nextLabel = window.prompt('Shape Label:', shape.label || '');
+            if (nextLabel !== null) {
+              shape.label = nextLabel;
+              renderShapes();
+            }
+          }
+        } else if (action === 'paint') {
           tools.selectMainTool('paint', true);
         } else if (action === 'connect') {
           const srcId = state.selectedShapeId;
