@@ -21,10 +21,46 @@
     const tools = ctx.tools;
 
     let dragContext = null;
+    let panDrag = null;
+    let panX = 0;
+    let panY = 0;
+    let zoom = 1;
+    const MIN_ZOOM = 0.25;
+    const MAX_ZOOM = 2.5;
+    const ZOOM_STEP = 1.25;
     let longPressTimer = null;
     let longPressStart = null;
     let pendingLineSource = null;
     let suppressSelectRerender = false;
+
+    function applyPan() {
+      const tf = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+      objectLayer.style.transformOrigin = '0 0';
+      objectLayer.style.transform = tf;
+      if (connectorLayer) {
+        connectorLayer.style.transformOrigin = '0 0';
+        connectorLayer.style.transform = tf;
+      }
+      if (rulers && typeof rulers.setPanOffset === 'function') {
+        rulers.setPanOffset(panX, panY);
+      }
+      updateSelectionToolbar();
+    }
+
+    function setZoomCentered(nextZoom) {
+      const clamped = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, nextZoom));
+      const cx = (stage.clientWidth || 1) / 2;
+      const cy = (stage.clientHeight || 1) / 2;
+      const wx = (cx - panX) / zoom;
+      const wy = (cy - panY) / zoom;
+      zoom = clamped;
+      panX = Math.round(cx - wx * zoom);
+      panY = Math.round(cy - wy * zoom);
+      applyPan();
+    }
+
+    function zoomIn() { setZoomCentered(zoom * ZOOM_STEP); }
+    function zoomOut() { setZoomCentered(zoom / ZOOM_STEP); }
 
     function clearLongPress() {
       if (longPressTimer) {
@@ -34,11 +70,19 @@
       longPressStart = null;
     }
 
-    function getStageCoords(e) {
+    function getScreenCoords(e) {
       const rect = stage.getBoundingClientRect();
       return {
         x: Math.round(e.clientX - rect.left),
         y: Math.round(e.clientY - rect.top)
+      };
+    }
+
+    function getStageCoords(e) {
+      const screen = getScreenCoords(e);
+      return {
+        x: Math.round((screen.x - panX) / zoom),
+        y: Math.round((screen.y - panY) / zoom)
       };
     }
 
@@ -67,11 +111,11 @@
       });
       selectionToolbar.classList.remove('be-hidden');
       if (shape) {
-        selectionToolbar.style.left = `${shape.cx}px`;
-        selectionToolbar.style.top = `${Math.max(36, shape.cy - shape.height / 2 - 8)}px`;
+        selectionToolbar.style.left = `${shape.cx * zoom + panX}px`;
+        selectionToolbar.style.top = `${Math.max(36, (shape.cy - shape.height / 2) * zoom + panY - 8)}px`;
       } else if (line) {
-        selectionToolbar.style.left = `${line.cx || 0}px`;
-        selectionToolbar.style.top = `${Math.max(36, (line.cy || 0) - 24)}px`;
+        selectionToolbar.style.left = `${(line.cx || 0) * zoom + panX}px`;
+        selectionToolbar.style.top = `${Math.max(36, (line.cy || 0) * zoom + panY - 24)}px`;
       }
     }
 
@@ -353,11 +397,22 @@
     }
 
     stage.addEventListener('pointermove', function (e) {
-      const coords = getStageCoords(e);
+      const screen = getScreenCoords(e);
       trackerX.style.display = 'block';
       trackerY.style.display = 'block';
-      trackerX.style.left = `${coords.x}px`;
-      trackerY.style.top = `${coords.y}px`;
+      trackerX.style.left = `${screen.x}px`;
+      trackerY.style.top = `${screen.y}px`;
+
+      if (panDrag && panDrag.pointerId === e.pointerId) {
+        panX = Math.round(panDrag.startPanX + (e.clientX - panDrag.startClientX));
+        panY = Math.round(panDrag.startPanY + (e.clientY - panDrag.startClientY));
+        applyPan();
+        const coordsAfterPan = getStageCoords(e);
+        rulers.updateHud(coordsAfterPan.x, coordsAfterPan.y);
+        return;
+      }
+
+      const coords = getStageCoords(e);
 
       if (longPressStart && (Math.hypot(coords.x - longPressStart.x, coords.y - longPressStart.y) > 6)) {
         clearLongPress();
@@ -397,7 +452,7 @@
 
     stage.addEventListener('pointerleave', function () {
       clearLongPress();
-      if (!dragContext) {
+      if (!dragContext && !panDrag) {
         trackerX.style.display = 'none';
         trackerY.style.display = 'none';
       }
@@ -405,9 +460,24 @@
 
     stage.addEventListener('pointerdown', function (e) {
       if ((e.pointerType === 'mouse' && e.button !== 0) || !state.isInitialized) return;
-      if (e.target.closest('.be-selection-toolbar') || e.target.closest('.be-anchor-dot')) return;
+      if (e.target.closest('.be-selection-toolbar') || e.target.closest('.be-anchor-dot') || e.target.closest('.be-zoom-overlay')) return;
 
       const coords = getStageCoords(e);
+
+      // Dedicated Pan (Hand) tool mode: pan regardless of hit target
+      if (state.activeToolId === 'selector' && state.activeOptionByTool.selector === 'selector-pan') {
+        panDrag = {
+          pointerId: e.pointerId,
+          startClientX: e.clientX,
+          startClientY: e.clientY,
+          startPanX: panX,
+          startPanY: panY
+        };
+        stage.style.cursor = 'grabbing';
+        try { stage.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
+        rulers.updateHud(coords.x, coords.y);
+        return;
+      }
 
       if (state.activeToolId === 'shape') {
         const shapeType = state.activeOptionByTool.shape || 'square';
@@ -464,12 +534,35 @@
         pendingLineSource = null;
         store.selectShape(null);
         store.selectLine(null);
+        panDrag = {
+          pointerId: e.pointerId,
+          startClientX: e.clientX,
+          startClientY: e.clientY,
+          startPanX: panX,
+          startPanY: panY
+        };
+        stage.style.cursor = 'grabbing';
+        try { stage.setPointerCapture(e.pointerId); } catch (_) { /* ignore */ }
         rulers.updateHud(coords.x, coords.y);
       }
     });
 
+    function endPan(e) {
+      if (panDrag && (!e || panDrag.pointerId === e.pointerId)) {
+        const pid = panDrag.pointerId;
+        panDrag = null;
+        stage.style.cursor = '';
+        try {
+          if (stage.hasPointerCapture(pid)) {
+            stage.releasePointerCapture(pid);
+          }
+        } catch (_) { /* ignore */ }
+      }
+    }
+
     stage.addEventListener('pointerup', function (e) {
       clearLongPress();
+      endPan(e);
       if (dragContext) {
         const wasMoved = dragContext.hasMoved;
         dragContext = null;
@@ -488,6 +581,7 @@
 
     stage.addEventListener('pointercancel', function (e) {
       clearLongPress();
+      endPan(e);
       if (dragContext) {
         dragContext = null;
         try {
@@ -506,6 +600,12 @@
     });
 
     store.subscribe(function (_state, reason) {
+      if (reason === 'diagram:new' || reason === 'diagram:import') {
+        panX = 0;
+        panY = 0;
+        zoom = 1;
+        applyPan();
+      }
       if (suppressSelectRerender && reason === 'shape:select') {
         rulers.updateHud();
         return;
@@ -518,6 +618,11 @@
 
     return {
       renderShapes: renderAll,
+      getPanOffset: function () { return { x: panX, y: panY }; },
+      getZoom: function () { return zoom; },
+      zoomIn: zoomIn,
+      zoomOut: zoomOut,
+      resetPan: function () { panX = 0; panY = 0; zoom = 1; applyPan(); },
       renderLines: renderLines
     };
   }

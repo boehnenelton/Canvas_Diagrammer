@@ -12,6 +12,9 @@
     theme: 'dark',
     canvasMode: 1
   });
+  if (typeof store.setSnapToGrid === 'function') {
+    store.setSnapToGrid(true);
+  }
   const state = store.state;
 
   const mainToolsTrack = document.getElementById('be-maintools-track');
@@ -31,9 +34,14 @@
 
   const viewGridCheck = document.getElementById('be-check-grid');
   const viewSnapCheck = document.getElementById('be-check-snap');
+  const viewZoomCheck = document.getElementById('be-check-zoom');
   const viewAutoAnchorCheck = document.getElementById('be-check-auto-anchor');
   const viewObjectsCheck = document.getElementById('be-check-objects');
   const viewSchemaCheck = document.getElementById('be-check-schema');
+  const zoomOverlay = document.getElementById('be-zoom-overlay');
+  const zoomInBtn = document.getElementById('be-zoom-in-btn');
+  const zoomOutBtn = document.getElementById('be-zoom-out-btn');
+  let showZoomControls = false;
 
   let canvas = null;
 
@@ -59,6 +67,8 @@
   function syncMenuChecks(panelState) {
     if (viewGridCheck) viewGridCheck.textContent = state.showGrid ? 'ON' : '';
     if (viewSnapCheck) viewSnapCheck.textContent = state.snapToGrid ? 'ON' : '';
+    if (viewZoomCheck) viewZoomCheck.textContent = showZoomControls ? 'ON' : '';
+    if (zoomOverlay) zoomOverlay.classList.toggle('be-hidden', !showZoomControls);
     if (viewAutoAnchorCheck) {
       viewAutoAnchorCheck.textContent = (state.anchorMode === 'complex' && state.autoAnchor) ? 'ON' : '';
     }
@@ -86,6 +96,19 @@
     onOpenLineDialog: panels.openLineDialog,
     onError: panels.showStatusError
   });
+
+  if (zoomInBtn) {
+    zoomInBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (canvas && typeof canvas.zoomIn === 'function') canvas.zoomIn();
+    });
+  }
+  if (zoomOutBtn) {
+    zoomOutBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (canvas && typeof canvas.zoomOut === 'function') canvas.zoomOut();
+    });
+  }
 
   function closeAllMenus() {
     menuItems.forEach(function (item) {
@@ -135,6 +158,9 @@
         syncMenuChecks(panels.panelState);
       } else if (action === 'view:snap') {
         store.setSnapToGrid(!state.snapToGrid);
+        syncMenuChecks(panels.panelState);
+      } else if (action === 'view:zoom') {
+        showZoomControls = !showZoomControls;
         syncMenuChecks(panels.panelState);
       } else if (action === 'view:auto-anchor') {
         if (state.anchorMode === 'complex') {

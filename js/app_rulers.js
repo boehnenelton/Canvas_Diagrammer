@@ -17,9 +17,17 @@
 
     const BEHTML_LANES = window.BEJSON_CANVAS_CORE.BEHTML_LANES;
     const BEHTML_RY = window.BEJSON_CANVAS_CORE.BEHTML_RY;
+    let panX = 0;
+    let panY = 0;
 
     function getLaneWidth() {
       return stage.clientWidth / BEHTML_LANES;
+    }
+
+    function setPanOffset(x, y) {
+      panX = Number.isFinite(x) ? Math.round(x) : 0;
+      panY = Number.isFinite(y) ? Math.round(y) : 0;
+      drawRulersAndGrid();
     }
 
     function drawRulersAndGrid() {
@@ -44,15 +52,19 @@
       ctxX.font = '700 11px "Roboto Mono", monospace';
       ctxX.textBaseline = 'top';
 
-      for (let x = 0; x <= w; x += 16) {
-        const isMajor = x % 64 === 0;
+      const startWX = Math.floor(-panX / 16) * 16;
+      const endWX = Math.ceil((w - panX) / 16) * 16;
+      for (let wx = startWX; wx <= endWX; wx += 16) {
+        const sx = wx + panX;
+        if (sx < 0 || sx > w) continue;
+        const isMajor = ((wx % 64) + 64) % 64 === 0;
         const tickH = isMajor ? 9 : 4;
         ctxX.beginPath();
-        ctxX.moveTo(x + 0.5, rulerSize);
-        ctxX.lineTo(x + 0.5, rulerSize - tickH);
+        ctxX.moveTo(sx + 0.5, rulerSize);
+        ctxX.lineTo(sx + 0.5, rulerSize - tickH);
         ctxX.stroke();
-        if (isMajor && x < w - 28) {
-          ctxX.fillText(String(x), x + 4, 4);
+        if (isMajor && sx < w - 28) {
+          ctxX.fillText(String(wx), sx + 4, 4);
         }
       }
 
@@ -60,7 +72,8 @@
       ctxX.strokeStyle = '#DE2626';
       ctxX.lineWidth = 2;
       for (let i = 1; i < BEHTML_LANES; i++) {
-        const lx = Math.round(i * laneW);
+        const lx = Math.round(i * laneW + panX);
+        if (lx < 0 || lx > w) continue;
         ctxX.beginPath();
         ctxX.moveTo(lx, rulerSize);
         ctxX.lineTo(lx, rulerSize - 11);
@@ -81,16 +94,20 @@
       ctxY.font = '700 11px "Roboto Mono", monospace';
       ctxY.textBaseline = 'top';
 
-      for (let y = 0; y <= h; y += 16) {
-        const isMajor = y % 64 === 0;
-        const isRow = y % BEHTML_RY === 0;
+      const startWY = Math.floor(-panY / 16) * 16;
+      const endWY = Math.ceil((h - panY) / 16) * 16;
+      for (let wy = startWY; wy <= endWY; wy += 16) {
+        const sy = wy + panY;
+        if (sy < 0 || sy > h) continue;
+        const isMajor = ((wy % 64) + 64) % 64 === 0;
+        const isRow = ((wy % BEHTML_RY) + BEHTML_RY) % BEHTML_RY === 0;
         const tickW = isMajor ? 8 : isRow ? 5 : 3;
         ctxY.beginPath();
-        ctxY.moveTo(rulerSize, y + 0.5);
-        ctxY.lineTo(rulerSize - tickW, y + 0.5);
+        ctxY.moveTo(rulerSize, sy + 0.5);
+        ctxY.lineTo(rulerSize - tickW, sy + 0.5);
         ctxY.stroke();
-        if (isMajor && y < h - 14) {
-          ctxY.fillText(String(y), 2, y + 3);
+        if (isMajor && sy < h - 14) {
+          ctxY.fillText(String(wy), 2, sy + 3);
         }
       }
 
@@ -108,7 +125,8 @@
         ctxG.lineWidth = 1;
 
         for (let i = 1; i < BEHTML_LANES; i++) {
-          const lx = Math.round(i * laneW) + 0.5;
+          const lx = Math.round(i * laneW + panX) + 0.5;
+          if (lx < 0 || lx > w) continue;
           ctxG.beginPath();
           ctxG.moveTo(lx, 0);
           ctxG.lineTo(lx, h);
@@ -116,10 +134,13 @@
         }
 
         ctxG.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.07)' : 'rgba(0, 0, 0, 0.06)';
-        for (let y = BEHTML_RY; y < h; y += BEHTML_RY) {
+        const startRowY = Math.floor(-panY / BEHTML_RY) * BEHTML_RY;
+        for (let wy = startRowY; wy <= h - panY; wy += BEHTML_RY) {
+          const sy = wy + panY;
+          if (sy <= 0 || sy >= h) continue;
           ctxG.beginPath();
-          ctxG.moveTo(0, y + 0.5);
-          ctxG.lineTo(w, y + 0.5);
+          ctxG.moveTo(0, sy + 0.5);
+          ctxG.lineTo(w, sy + 0.5);
           ctxG.stroke();
         }
       }
@@ -149,6 +170,7 @@
 
     return {
       getLaneWidth: getLaneWidth,
+      setPanOffset: setPanOffset,
       drawRulersAndGrid: drawRulersAndGrid,
       updateHud: updateHud
     };

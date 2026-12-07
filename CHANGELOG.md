@@ -4,6 +4,20 @@ All notable changes to the Canvas_Diagrammer project will be documented in this 
 
 The format is based on Keep a Changelog, and this project adheres to PolyForm Noncommercial License 1.0.0.
 
+## [1.0.3-PKG110] - 2026-12-07
+- Added an always-available **Pan** (hand) tool option (`selector-pan`) on the lower Selector toolbar in `js/app_tools.js` and `js/app_canvas.js`.
+- Added **View -> Show Zoom** (`data-action="view:zoom"`, `#be-check-zoom`) in `index.html` and `js/app_main.js`, toggling compact bottom-right `+` / `-` zoom overlay buttons (`#be-zoom-overlay`, `css/behtml_base.css`) wired to centered canvas zoom (`zoomIn`/`zoomOut` in `js/app_canvas.js`).
+- Bumped `Package_Version` to `110` in `bejson_project.json` with a new `Versioned_UUID`.
+
+## [1.0.3-PKG109] - 2026-12-07
+- Enabled **Snap to Grid** by default at startup (`store.setSnapToGrid(true)` in `js/app_main.js`; library default remains `false` for unit test parity).
+- Added empty-canvas swipe/drag viewport panning in `js/app_canvas.js` (translating object and connector layers + selection toolbar) and pan-aware X/Y rulers & grid in `js/app_rulers.js` (world coordinates unchanged; pan resets on `diagram:new`/`diagram:import`).
+- Bumped `Package_Version` to `109` in `bejson_project.json` with a new `Versioned_UUID`.
+
+## [1.0.3-PKG108] - 2026-12-07
+- Synced `lib/core/lib_bejson_Core_bejson_errors.js` (SF/legacy DB isolation error codes `86-89`) and `lib/core/lib_bejson_Core_bejson_validator.js` from `libraries_105/Lib_JS/Core/` (`lib/lib_bejson_canvas_core.js` v1.2.0 already matched canonical `c9a1b536a936`).
+- Bumped `Package_Version` to `108` in `bejson_project.json` with a new `Versioned_UUID`.
+
 ## [1.0.3-PKG107] - 2026-11-30
 - Added **View → Snap to Grid** (`data-action="view:snap"`, `#be-check-snap` ON indicator; default OFF). Snapping quantizes a shape centre to a 32px square grid (`BEHTML_RY`) on placement and drag; the grid origin is world `(0,0)`, so snap lines coincide with the visible Ry=32 row lines. Collision resolution runs after snapping, so shapes never overlap because of the grid.
 - `lib/lib_bejson_canvas_core.js` 1.1.0 -> 1.2.0 (identical to the copy in Canvas_Flow `lib/Canvas/`): new pure helper `snapToGrid(cx, cy, cfg)` and `DEFAULT_SNAP_SIZE`; store `state.snapToGrid` / `state.snapSize`, `setSnapToGrid(flag)`, `snapPoint(cx, cy)`; `addObject` / `moveObject` snap before collision. Mode 2 snaps relative to the containing page origin and stays inside the page. Snap is a view preference and is never exported, so MFDB-132 bytes and the mode 0 golden baseline are unchanged.

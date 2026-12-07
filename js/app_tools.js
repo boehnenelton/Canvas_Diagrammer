@@ -32,7 +32,10 @@
           label: 'Selector',
           icon: HAND_SVG,
           defaultOption: 'selector-primary',
-          options: [{ id: 'selector-primary', label: 'Selector', icon: HAND_SVG }]
+          options: [
+            { id: 'selector-primary', label: 'Selector', icon: HAND_SVG },
+            { id: 'selector-pan', label: 'Pan', icon: HAND_SVG }
+          ]
         },
         {
           id: 'shape',
@@ -75,8 +78,10 @@
 
     function updateStageCursor() {
       const isPlacing = state.activeToolId === 'shape';
+      const isPanning = state.activeToolId === 'selector' && state.activeOptionByTool.selector === 'selector-pan';
       stage.classList.toggle('be-canvas-stage--placing', isPlacing);
-      stage.classList.toggle('be-canvas-stage--selecting', !isPlacing);
+      stage.classList.toggle('be-canvas-stage--panning', isPanning);
+      stage.classList.toggle('be-canvas-stage--selecting', !isPlacing && !isPanning);
     }
 
     function renderMainTools() {
@@ -135,7 +140,11 @@
 
     function selectMainTool(toolId, forceSelect) {
       if (!forceSelect && state.activeToolId === toolId) {
-        state.activeToolId = null;
+        if (toolId === 'selector') {
+          state.activeOptionByTool.selector = 'selector-primary';
+        } else {
+          state.activeToolId = null;
+        }
       } else {
         state.activeToolId = toolId;
         const tool = getToolRegistry().find(function (t) { return t.id === toolId; });

@@ -43,6 +43,10 @@
             <span>Snap to Grid</span>
             <span class="be-menubar__check" id="be-check-snap"></span>
           </button>
+          <button type="button" class="be-menubar__option" role="menuitem" data-action="view:zoom">
+            <span>Show Zoom</span>
+            <span class="be-menubar__check" id="be-check-zoom"></span>
+          </button>
           <button type="button" class="be-menubar__option" role="menuitem" data-action="view:auto-anchor">
             <span>Auto-Anchor (Complex)</span>
             <span class="be-menubar__check" id="be-check-auto-anchor"></span>
@@ -126,6 +130,10 @@
           <button type="button" class="be-sel-btn" data-sel-action="props">Edit</button>
           <button type="button" class="be-sel-btn" data-sel-action="flip-flow">Flip</button>
           <button type="button" class="be-sel-btn be-sel-btn--danger" data-sel-action="delete">Del</button>
+        </div>
+        <div class="be-zoom-overlay be-hidden" id="be-zoom-overlay" aria-label="Zoom Controls">
+          <button type="button" class="be-zoom-overlay__btn" id="be-zoom-in-btn" title="Zoom In" aria-label="Zoom In">+</button>
+          <button type="button" class="be-zoom-overlay__btn" id="be-zoom-out-btn" title="Zoom Out" aria-label="Zoom Out">&minus;</button>
         </div>
         <div class="be-coords-hud" id="be-coords-hud">X: 0  Y: 0</div>
       </div>
@@ -340,7 +348,6 @@
   <script src="lib/core/lib_bejson_Core_bejson_core_nesting.js"></script>
   <script src="lib/core/lib_bejson_Core_mfdb_validator.js"></script>
   <script src="lib/core/lib_bejson_Core_mfdb_core.js"></script>
-  <script src="lib/core/lib_bejson_Core_bejson_chunking.js"></script>
 
   <!-- CANVAS CORE BACKEND LIBRARY (Immutable) -->
   <script src="lib/lib_bejson_canvas_core.js"></script>
