@@ -169,6 +169,11 @@
         }
       } else if (action === 'view:objects') panels.toggleObjectsPanel();
       else if (action === 'view:schema') panels.toggleSchemaPanel();
+      else if (action === 'view:screenshot') {
+        if (canvas && typeof canvas.takeScreenshot === 'function') {
+          canvas.takeScreenshot();
+        }
+      }
       closeAllMenus();
       return;
     }
@@ -211,6 +216,7 @@
   });
 
   window.addEventListener('resize', function () {
+    if (canvas && typeof canvas.applyPan === 'function') canvas.applyPan();
     rulers.drawRulersAndGrid();
     rulers.updateHud();
   });

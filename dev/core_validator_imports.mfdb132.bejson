@@ -234,5 +234,7 @@
       false,
       true
     ]
-  ]
+  ],
+  "Session_Is_Mounted": false,
+  "Mount_Path": ""
 }

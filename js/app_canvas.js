@@ -33,7 +33,38 @@
     let pendingLineSource = null;
     let suppressSelectRerender = false;
 
+    function getCanvasBounds() {
+      const vw = stage.clientWidth || 1;
+      const vh = stage.clientHeight || 1;
+      if (typeof store.getWorldInfo === 'function') {
+        const wi = store.getWorldInfo();
+        if (wi && wi.canvasMode >= 1 && wi.worldWidth > 0 && wi.worldHeight > 0) {
+          return { w: wi.worldWidth, h: wi.worldHeight };
+        }
+      }
+      if (state.canvasMode >= 1 && state.worldWidth > 0 && state.worldHeight > 0) {
+        return { w: state.worldWidth, h: state.worldHeight };
+      }
+      return {
+        w: (state.stageWidth && state.stageWidth > 0) ? state.stageWidth : vw,
+        h: (state.stageHeight && state.stageHeight > 0) ? state.stageHeight : vh
+      };
+    }
+
+    function clampPan() {
+      const vw = stage.clientWidth || 1;
+      const vh = stage.clientHeight || 1;
+      const bounds = getCanvasBounds();
+      const minPanX = Math.round(vw / 2 - bounds.w * zoom);
+      const maxPanX = Math.round(vw / 2);
+      const minPanY = Math.round(vh / 2 - bounds.h * zoom);
+      const maxPanY = Math.round(vh / 2);
+      panX = Math.min(maxPanX, Math.max(minPanX, panX));
+      panY = Math.min(maxPanY, Math.max(minPanY, panY));
+    }
+
     function applyPan() {
+      clampPan();
       const tf = `translate(${panX}px, ${panY}px) scale(${zoom})`;
       objectLayer.style.transformOrigin = '0 0';
       objectLayer.style.transform = tf;
@@ -45,6 +76,136 @@
         rulers.setPanOffset(panX, panY);
       }
       updateSelectionToolbar();
+    }
+
+    function drawArrowHead(c, x1, y1, x2, y2, size) {
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      c.fillStyle = '#DE2626';
+      c.beginPath();
+      c.moveTo(x2, y2);
+      c.lineTo(x2 - size * Math.cos(angle - Math.PI / 6), y2 - size * Math.sin(angle - Math.PI / 6));
+      c.lineTo(x2 - size * Math.cos(angle + Math.PI / 6), y2 - size * Math.sin(angle + Math.PI / 6));
+      c.closePath();
+      c.fill();
+    }
+
+    function takeScreenshot() {
+      const w = Math.max(1, stage.clientWidth || 800);
+      const h = Math.max(1, stage.clientHeight || 600);
+      const dpr = Math.min(2, window.devicePixelRatio || 2);
+      const out = document.createElement('canvas');
+      out.width = Math.floor(w * dpr);
+      out.height = Math.floor(h * dpr);
+      const c = out.getContext('2d');
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const isDark = state.theme !== 'light';
+      c.fillStyle = isDark ? '#111111' : '#FFFFFF';
+      c.fillRect(0, 0, w, h);
+
+      // Optional 8-lane / Ry=32 grid
+      if (state.showGrid) {
+        const lanes = window.BEJSON_CANVAS_CORE ? window.BEJSON_CANVAS_CORE.BEHTML_LANES : 8;
+        const ry = window.BEJSON_CANVAS_CORE ? window.BEJSON_CANVAS_CORE.BEHTML_RY : 32;
+        const laneW = w / lanes;
+        c.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.14)' : 'rgba(0, 0, 0, 0.12)';
+        c.lineWidth = 1;
+        for (let i = 1; i < lanes; i++) {
+          const lx = Math.round(i * laneW + panX) + 0.5;
+          if (lx < 0 || lx > w) continue;
+          c.beginPath();
+          c.moveTo(lx, 0);
+          c.lineTo(lx, h);
+          c.stroke();
+        }
+        c.strokeStyle = isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.06)';
+        const startRowY = Math.floor(-panY / ry) * ry;
+        for (let wy = startRowY; wy <= h - panY; wy += ry) {
+          const sy = wy + panY;
+          if (sy <= 0 || sy >= h) continue;
+          c.beginPath();
+          c.moveTo(0, sy + 0.5);
+          c.lineTo(w, sy + 0.5);
+          c.stroke();
+        }
+      }
+
+      c.save();
+      c.translate(panX, panY);
+      c.scale(zoom, zoom);
+
+      // Layer 3: Connector lines
+      state.lines.forEach(function (line) {
+        const ep = store.resolveLineEndpoints(line);
+        c.strokeStyle = '#DE2626';
+        c.lineWidth = 2.5;
+        c.beginPath();
+        c.moveTo(ep.srcX, ep.srcY);
+        c.lineTo(ep.dstX, ep.dstY);
+        c.stroke();
+        if (line.flowMode === 'directed' || line.flowMode === 'duplex') {
+          drawArrowHead(c, ep.srcX, ep.srcY, ep.dstX, ep.dstY, 10);
+        }
+        if (line.flowMode === 'duplex') {
+          drawArrowHead(c, ep.dstX, ep.dstY, ep.srcX, ep.srcY, 10);
+        }
+      });
+
+      // Layer 4: Shapes
+      const Schemas = window.BEJSON_CANVAS_DIAGRAMMER_SCHEMAS;
+      state.shapes.forEach(function (shape) {
+        const sw = shape.width || 64;
+        const sh = shape.height || 64;
+        c.save();
+        c.translate(shape.cx, shape.cy);
+        c.fillStyle = shape.color || '#D4D4D4';
+        c.strokeStyle = '#000000';
+        c.lineWidth = 2;
+
+        if (shape.type === 'circle') {
+          c.beginPath();
+          c.ellipse(0, 0, sw / 2, sh / 2, 0, 0, Math.PI * 2);
+          c.fill();
+          c.stroke();
+        } else if (shape.type === 'diamond') {
+          c.save();
+          c.rotate(Math.PI / 4);
+          c.fillRect(-sw / 2, -sh / 2, sw, sh);
+          c.strokeRect(-sw / 2, -sh / 2, sw, sh);
+          c.restore();
+        } else {
+          c.fillRect(-sw / 2, -sh / 2, sw, sh);
+          c.strokeRect(-sw / 2, -sh / 2, sw, sh);
+        }
+
+        // Wrapped label
+        const lines = (Schemas && typeof Schemas.formatShapeLabelLines === 'function')
+          ? Schemas.formatShapeLabelLines(shape.label)
+          : [String(shape.label || '')];
+        c.fillStyle = shape.fontColor || '#000000';
+        c.font = '700 11px "Roboto Mono", monospace';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        const lineH = 13;
+        const startY = -((lines.length - 1) * lineH) / 2;
+        lines.forEach(function (ln, idx) {
+          c.fillText(ln, 0, startY + idx * lineH);
+        });
+        c.restore();
+      });
+
+      c.restore();
+
+      const dataUrl = out.toDataURL('image/png');
+      const safeName = String(state.dbName || 'diagram').replace(/[^a-zA-Z0-9_-]+/g, '_');
+      const filename = `${safeName}_screenshot.png`;
+      const link = document.createElement('a');
+      link.href = dataUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      return { dataUrl: dataUrl, filename: filename, width: out.width, height: out.height };
     }
 
     function setZoomCentered(nextZoom) {
@@ -622,6 +783,9 @@
       getZoom: function () { return zoom; },
       zoomIn: zoomIn,
       zoomOut: zoomOut,
+      applyPan: applyPan,
+      clampPan: clampPan,
+      takeScreenshot: takeScreenshot,
       resetPan: function () { panX = 0; panY = 0; zoom = 1; applyPan(); },
       renderLines: renderLines
     };

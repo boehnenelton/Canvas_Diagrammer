@@ -4,6 +4,12 @@ All notable changes to the Canvas_Diagrammer project will be documented in this 
 
 The format is based on Keep a Changelog, and this project adheres to PolyForm Noncommercial License 1.0.0.
 
+## [1.0.3-PKG113] - 2026-12-08
+- Locked viewport centerpoint inside actual canvas bounds in `js/app_canvas.js` (`clampPan()` in `applyPan()`, plus `resize` hook in `js/app_main.js`) so panning cannot leave the canvas.
+- Added **View -> Take Screenshot** (`data-action="view:screenshot"`) in `index.html`, `js/app_main.js`, and `js/app_canvas.js` (`takeScreenshot()`) rendering theme background, optional grid, connector lines/arrows, and wrapped shapes to a 2x DPR PNG.
+- Added Diagrammer-only CLI HTML component renderer (`lib/Canvas_Diagrammer/lib_bejson_Canvas_Diagrammer_renderer.js`, `lib/Canvas_Diagrammer/diagrammer_render_cli.js`, and `Render-Html` in `diagrammer_cli.js`) converting validated MFDB-132 schemas into self-contained single-file 3-tab HTML components, plus `tests/test_diagrammer_renderer.js`.
+- Bumped `Package_Version` to `113` in `bejson_project.json` with a new `Versioned_UUID`.
+
 ## [1.0.3-PKG110] - 2026-12-07
 - Added an always-available **Pan** (hand) tool option (`selector-pan`) on the lower Selector toolbar in `js/app_tools.js` and `js/app_canvas.js`.
 - Added **View -> Show Zoom** (`data-action="view:zoom"`, `#be-check-zoom`) in `index.html` and `js/app_main.js`, toggling compact bottom-right `+` / `-` zoom overlay buttons (`#be-zoom-overlay`, `css/behtml_base.css`) wired to centered canvas zoom (`zoomIn`/`zoomOut` in `js/app_canvas.js`).
