@@ -1,4 +1,5 @@
 # Canvas_Diagrammer Changelog
+- **Domains**: `[global, document, graphics, branding]`
 
 All notable changes to the Canvas_Diagrammer project will be documented in this file.
 

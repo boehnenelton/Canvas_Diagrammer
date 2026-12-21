@@ -1,4 +1,5 @@
 # Canvas_Diagrammer — Progress Report
+- **Domains**: `[global, document, graphics, branding]`
 **Date:** 2026-11-27
 **Status:** Paused after completing `lib/Canvas_Diagrammer/` family & Loaded-Chamber CLI (`diagrammer_cli.js`)
 

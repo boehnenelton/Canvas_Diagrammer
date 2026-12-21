@@ -1,4 +1,5 @@
 # Canvas_Diagrammer — CLI Command Plan
+- **Domains**: `[global, document, graphics, branding]`
 **Target Script:** `lib/Canvas_Diagrammer/diagrammer_cli.js` (Pure Node.js, Vanilla JS, 49-column terminal discipline `DIVIDER_49 = "=".repeat(49)`)
 **Chamber State File:** `.canvas_chamber.json` (`active_file`, `selected_shape_id`, `selected_line_id`)
 **Persistence Contract:** All BEJSON / MFDB-132 reads, writes, and mutations route through `lib_bejson_Canvas_Diagrammer_validator.js` -> `lib_bejson_Canvas_Diagrammer_core.js` -> `lib_bejson_canvas_core.js` & `lib/core/` (Field Map Cache + atomic write + resilient PID lock).

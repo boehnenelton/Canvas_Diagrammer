@@ -1,4 +1,5 @@
 # Canvas Diagrammer
+- **Domains**: `[global, document, graphics, branding]`
 
 Pure Vanilla JavaScript technical diagramming environment and loaded-chamber Node.js CLI built on the immutable Canvas Core Framework.
 

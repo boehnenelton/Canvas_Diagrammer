@@ -1,4 +1,5 @@
 # Canvas_Diagrammer — Prebuild Report
+- **Domains**: `[global, document, graphics, branding]`
 **Date:** 2026-11-27
 **Repository:** `/storage/emulated/0/Admin/Dev/Repos/Canvas_Diagrammer`
 
